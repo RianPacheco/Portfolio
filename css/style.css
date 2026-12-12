@@ -303,37 +303,6 @@ main:nth-child(1) {
   gap: 4em;
 }
 
-/* .project-counter-wrp ul {
-  display: flex;
-}
-
-.project-counter-wrp li {
-  width: 66.66%;
-  height: 100%;
-  margin: 70px;
-  text-align: center;
-  transition: 0.1s linear;
-}
-
-.project-counter-wrp li:hover {
-  transform: scale(1.1);
-}
-
-.project-counter-wrp li p.number {
-  font-size: 55px;
-  font-weight: bold;
-  color: var(--blue-600);
-  font-family: "Inter";
-}
-
-.project-counter-wrp li p {
-  color: var(--gray-800);
-  font-size: 19px;
-  margin: 0;
-  padding: 6px;
-  font-family: "Open Sans";
-} */
-
 /*** 03 SEÇÂO ***/
 
 .Projetos {

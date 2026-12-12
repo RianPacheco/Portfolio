@@ -1,18 +1,12 @@
-body {
-  margin: 0;
-  padding: 0;
-}
 .carrosel-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 86vh;
   overflow: hidden;
-  flex-direction: column;
   width: 100%;
 }
 .carrosel-container {
-  perspective: 300px;
   width: 67rem;
   height: 34.5rem;
   position: relative;
@@ -42,14 +36,6 @@ body {
   background-repeat: no-repeat;
   background-position: center;
   top: 40%;
-}
-.prev {
-  left: 0%;
-  background: url(https://image.flaticon.com/icons/svg/484/484055.svg);
-}
-.next {
-  background: url(https://image.flaticon.com/icons/svg/318/318476.svg);
-  right: 0%;
 }
 
 .effect_next {
