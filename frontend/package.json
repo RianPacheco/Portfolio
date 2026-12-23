@@ -1,4 +1,5 @@
 {
+  "engines": { "node": ">=22" },
   "name": "portfolio-rian-pacheco",
   "type": "module",
   "version": "0.1.0",
