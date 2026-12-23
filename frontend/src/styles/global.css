@@ -1,0 +1,122 @@
+/* Bricolage Grotesque (OFL), servida pelo próprio site; escolha do Rian */
+@import '@fontsource-variable/bricolage-grotesque/standard.css'; /* eixos: peso, largura e tamanho óptico */
+/* o rodapé mantém as fontes anteriores (pedido do Rian) */
+@import '@fontsource/anton/400.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource/geist-mono/400.css';
+
+/* Cores registradas: permitem animar a troca de tema/seção. */
+@property --bg   { syntax: '<color>'; inherits: true; initial-value: #f5f8ff; }
+@property --fg   { syntax: '<color>'; inherits: true; initial-value: #06257f; }
+@property --mute { syntax: '<color>'; inherits: true; initial-value: #1a2f80; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #06257f38; }
+
+/* ===== PALETA N1 (escolhida pelo Rian em 2026-12-19): azul vivo + limão; --c-detalhe (laranja) só em detalhes pontuais =====
+   Papéis: PRINCIPAL (superfície de destaque), DESTAQUE (limão: SÓ detalhes: pontos, marcadores, linhas, hover, cursor, foco; nunca texto de título/parágrafo),
+   CLARO e ESCURO (fundos e texto). O texto do site fica nos azuis.
+   --c-lb = fundo claro de leitura (CLARO misturado com branco: o CLARO puro é escuro demais para ler); --c-acct = limão escurecido, usado onde o limão cru não tem contraste. */
+:root { --sec-y: clamp(5rem, 11vw, 9rem); /* escala única de respiro vertical das seções (UX: proximidade/consistência) */ --c-principal: #2a66ff; --c-destaque: #93e522; --c-detalhe: #FA4802; --c-claro: #a9c2ff; --c-escuro: #06257f;
+  --c-lb: color-mix(in srgb, var(--c-claro) 12%, #fff); --c-acct: color-mix(in srgb, var(--c-destaque) 30%, var(--c-escuro));
+  --ink: var(--c-escuro); --paper: var(--c-lb); --accent: var(--c-destaque);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif; --font-body: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-mono: 'Bricolage Grotesque Variable', system-ui, sans-serif; --pad: clamp(1rem, 3vw, 2.5rem); }
+/* Tom CLARO (tema claro; seção invertida no tema escuro). --hl = cor dos títulos de ênfase; --dec = linhas/marcadores */
+html[data-theme='light'], html[data-theme='dark'].invert { --bg: var(--c-lb); --fg: var(--c-escuro); --mute: color-mix(in srgb, var(--c-escuro) 84%, var(--c-lb)); --line: color-mix(in srgb, var(--c-escuro) 22%, transparent);
+  --accent: var(--c-acct); --focus: var(--c-acct); --hl: var(--c-principal); --dec: var(--c-principal); }
+/* Tom ESCURO (tema escuro; seção invertida no tema claro) */
+html[data-theme='dark'], html[data-theme='light'].invert { --bg: var(--c-escuro); --fg: var(--c-lb); --mute: color-mix(in srgb, var(--c-lb) 80%, var(--c-escuro)); --line: color-mix(in srgb, var(--c-lb) 22%, transparent);
+  --accent: var(--c-destaque); --focus: var(--c-destaque); --hl: var(--c-claro); --dec: var(--c-destaque); }
+/* Tom PRINCIPAL (terceira superfície: Trabalhos e cena de abertura/"inv" da Carreira; igual nos dois temas). Vem por último: vence o invert. */
+html[data-theme].pri { --bg: var(--c-principal); --fg: var(--c-lb); --mute: color-mix(in srgb, var(--c-lb) 92%, var(--c-principal)); --line: color-mix(in srgb, var(--c-lb) 28%, transparent);
+  --accent: var(--c-destaque); --focus: var(--c-lb); --hl: var(--c-lb); --dec: var(--c-destaque); }
+
+*,*::before,*::after { box-sizing: border-box; margin: 0; }
+html { background: var(--bg); color: var(--fg); transition: background-color .5s cubic-bezier(.65,0,.35,1); }
+/* TESTE DE FPS: só o FUNDO faz fade (texto troca na hora), como o bg-fade da Carreira; evita recalcular o estilo da página a cada quadro.
+   REVERTER: trocar o `transition` do html acima por:
+   transition: --bg .9s cubic-bezier(.65,0,.35,1), --fg .9s cubic-bezier(.65,0,.35,1), --mute .9s, --line .9s; */
+body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+/* Troca de tema em círculo (View Transition, só no root): o JS anima o clip-path do "new"; aqui só neutralizo o crossfade padrão.
+   Durante a transição (html.theme-vt) as transições de cor ficam desligadas para não duplicar o fade. */
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; clip-path: var(--ink-clip, none); }
+html.theme-vt .glass.glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } /* poupa o snapshot (blur/refração pesavam) */
+html.theme-vt, html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: none !important; }
+/* Nada no site é selecionável (pedido do Rian). */
+*, *::before, *::after { -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+.mono { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Foco de teclado: !important porque botões com `all: unset` (tema, menu, FAB, pular) perdiam o contorno.
+   --focus tem contraste >= 3:1 em cada fundo (o limão cru não tem contraste no fundo claro: lá usa o limão escurecido). */
+:focus-visible { outline: 2px solid var(--focus, var(--accent)) !important; outline-offset: 3px !important; }
+/* Sem JS para detectar, respeita a preferência do sistema também no CSS */
+@media (prefers-reduced-motion: reduce) { html { transition: none; } *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; } }
+html { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; }
+/* cursor customizado ativo (nunca em toque): a seta nativa não aparece em lugar nenhum; !important vence `cursor: pointer` dos componentes */
+html.has-cursor, html.has-cursor * { cursor: none !important; }
+
+/* ===== Vidro (.glass) — "Liquid Glass" na web =====
+   Reutilizável: adicione class="glass" a um botão pequeno (e position: relative/fixed no próprio componente).
+   Camadas: fundo translúcido (--bg), blur+saturate, luz especular (inset), borda de 1px em gradiente (::before), sombra suave.
+   Refração (feDisplacementMap, #container-glass em Base.astro) só quando html.glass-refract (Chromium, sem reduções, aparelho não fraco).
+   Seletor html .glass.glass vence `all: unset` dos botões. Use só em elementos pequenos: backdrop-filter pesa. */
+html .glass.glass {
+  --glass-tint: color-mix(in srgb, var(--bg) 58%, transparent);
+  --glass-hi: rgb(255 255 255 / .55);
+  --glass-lo: rgb(255 255 255 / .12);
+  --ge: 0 0 0; --gs: 255 255 255; /* arestas escuras no fundo claro, claras no escuro (como o LiquidButton) */
+  background: var(--glass-tint); color: var(--fg);
+  -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
+  box-shadow: inset 3px 3px .5px -3px rgb(var(--ge) / .55), inset -3px -3px .5px -3px rgb(var(--ge) / .5), inset 1px 1px 1px -.5px rgb(var(--ge) / .4), inset -1px -1px 1px -.5px rgb(var(--ge) / .4),
+    inset 0 0 6px 6px rgb(var(--ge) / .08), inset 0 0 2px 2px rgb(var(--ge) / .05), 0 2px 6px rgb(0 0 0 / .1), 0 8px 22px -10px rgb(0 0 0 / .4), 0 0 12px rgb(var(--gs) / .15);
+  border: 0;
+  transition: background-color .25s, color .25s, transform .3s cubic-bezier(.2,.9,.2,1), box-shadow .25s;
+}
+html[data-theme='dark'] .glass.glass { --ge: 255 255 255; --gs: 0 0 0; --glass-hi: rgb(255 255 255 / .28); --glass-lo: rgb(255 255 255 / .06); }
+html[data-theme='dark'].invert .glass.glass { --ge: 0 0 0; --gs: 255 255 255; --glass-hi: rgb(255 255 255 / .55); --glass-lo: rgb(255 255 255 / .12); }
+html[data-theme='light'].invert .glass.glass { --ge: 255 255 255; --gs: 0 0 0; --glass-hi: rgb(255 255 255 / .28); --glass-lo: rgb(255 255 255 / .06); }
+html.glass-refract .glass.glass { -webkit-backdrop-filter: blur(4px) saturate(1.7) url(#container-glass); backdrop-filter: blur(4px) saturate(1.7) url(#container-glass); }
+html .glass.glass::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(165deg, var(--glass-hi), var(--glass-lo) 38%, var(--glass-lo) 62%, color-mix(in srgb, var(--glass-hi) 55%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude; }
+/* hover: o vidro "acende" invertendo para a cor do texto (mesmo gesto de antes) */
+html .glass.glass:not(.fab):hover { transform: scale(1.05); }
+html .glass.glass:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--fg) 88%, transparent); color: var(--bg); }
+/* pílula de idiomas: NÃO inverte (as bandeiras ficavam sobre um fundo invertido); o hover fica na própria bandeira */
+html .lang.glass.glass:is(:hover, :focus-within) { background: var(--glass-tint); color: var(--fg); transform: none; }
+/* sem backdrop-filter (navegador antigo): vidro mais opaco para manter o contraste */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { html .glass.glass { --glass-tint: color-mix(in srgb, var(--bg) 88%, transparent); } }
+/* o usuário pediu menos transparência: fundo quase sólido, sem blur nem refração */
+@media (prefers-reduced-transparency: reduce) { html .glass.glass { -webkit-backdrop-filter: none; backdrop-filter: none; --glass-tint: color-mix(in srgb, var(--bg) 94%, transparent); } }
+
+/* Revelação por blocos (reveal-text.ts): barra --rb cobre a linha; bloco da ponta no verde oficial. --rb vem do tom (escuro no claro, #a9c2ff no escuro). */
+html[data-theme='light'], html[data-theme='dark'].invert { --rb: var(--c-escuro); }
+html[data-theme='dark'], html[data-theme='light'].invert { --rb: var(--c-claro); }
+html[data-theme].pri { --rb: var(--c-escuro); }
+.rl { position: absolute; z-index: 3; pointer-events: none; display: block; contain: layout style; }
+.rl > b { position: absolute; top: 0; bottom: 0; left: 0; display: block; }
+.rl > .rb { background: var(--rb, #06257f); }
+.rl > .rf { background: var(--c-destaque, #93e522); }
+/* Sublinhado: SVG inline por palavra (rich.ts), verde oficial, discreto, logo abaixo da linha de base. Desenha por clip-path. */
+.wavy { position: relative; display: inline-block; white-space: nowrap; }
+.wavy > svg { position: absolute; left: 0; width: 100%; bottom: -.2em; height: max(.26em, 10px); overflow: visible; pointer-events: none; }
+
+/* troca de tema: o <html> segura a cor antiga (barras do navegador) e esta camada pinta o fundo novo dentro da transição (main.ts) */
+html.theme-vt body { position: relative; isolation: isolate; min-height: 100vh; }
+html.theme-vt body::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg); pointer-events: none; }
+
+/* halo de chamada nos botões principais (ref.: jab.dev): um anel verde sai do botão a cada 2,4 s; só transform/opacity */
+html .pulse::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 0 10px 3px rgb(147 229 34 / .55), 0 0 26px 8px rgb(147 229 34 / .28), inset 0 0 8px rgb(147 229 34 / .35); animation: halo 2.6s ease-out infinite; }
+html .pulse + .pulse::after { animation-delay: .25s; }
+@keyframes halo { 0% { opacity: 0; transform: scale(1); } 14% { opacity: .9; } 70%, 100% { opacity: 0; transform: scale(1.1, 1.34); } }
+html.reduced .pulse::after { display: none; }
+
+footer.foot { --font-display: 'Anton', 'Impact', sans-serif; --font-body: 'Geist Variable', system-ui, sans-serif; --font-mono: 'Geist Mono', ui-monospace, monospace; font-family: var(--font-body); }

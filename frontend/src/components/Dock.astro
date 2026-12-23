@@ -1,0 +1,79 @@
+---
+import Flag from './Flag.astro';
+import { ui, type Lang } from '../i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang];
+---
+<!-- Dock flutuante (canto inferior direito): mantém SEMPRE à mão tema, idioma e menu depois que o header sai da tela.
+     Uma única pílula de vidro (.glass); os botões são "vidro dentro do vidro" (sem backdrop-filter aninhado, que não renderiza).
+     Mouse: fecha como o botão redondo antigo (menu + anel de progresso) e abre para a esquerda no hover ou no foco de teclado.
+     Toque / tela estreita: já aparece aberta (não existe hover). Ordem de tabulação: tema, PT, EN, menu. -->
+<div class="dock glass" data-mblur="glass" role="group" aria-label={t.dock}>
+  <div class="extra">
+    <button type="button" class="it theme" data-theme-toggle data-liquid="press" aria-label={t.theme} data-cursor=" ">
+      <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+    </button>
+    <div class="langs" role="group" aria-label="Idioma / Language">
+      <a class="it flag" href="/pt/" hreflang="pt-BR" lang="pt-BR" data-lang-link aria-label="Português" aria-current={lang === 'pt' ? 'true' : undefined} title="Português"><Flag code="pt" /></a>
+      <a class="it flag" href="/en/" hreflang="en" lang="en" data-lang-link aria-label="English" aria-current={lang === 'en' ? 'true' : undefined} title="English"><Flag code="en" /></a>
+    </div>
+  </div>
+  <button type="button" class="it dock-menu" data-menu-toggle data-liquid="press" aria-expanded="false" aria-controls="menu" aria-label={t.menu} data-cursor=" ">
+    <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+      <circle class="track" cx="32" cy="32" r="29" />
+      <circle class="arc" id="fab-arc" cx="32" cy="32" r="29" pathLength="1" />
+    </svg>
+    <span class="bars"><i></i><i></i></span>
+  </button>
+</div>
+
+<style>
+  .dock { position: fixed; z-index: 40; right: calc(var(--pad) + 14px); bottom: calc(1.6rem + var(--dock-lift, 0px)); display: flex; align-items: center; padding: 5px; border-radius: 999px; transform-origin: 100% 100%; }
+  .extra { display: flex; align-items: center; gap: .15rem; overflow: hidden; padding: 4px; margin: -4px; max-width: 0; opacity: 0;
+    transition: max-width .45s cubic-bezier(.2,.9,.2,1), opacity .25s; }
+  /* abre no hover, no foco por teclado e quando o dock está aberto por JS (is-open) */
+  .dock:hover .extra, .dock:has(:focus-visible) .extra, .dock.is-open .extra { max-width: 230px; opacity: 1; }
+  .it { all: unset; flex: none; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; transition: background-color .25s, transform .3s cubic-bezier(.2,.9,.2,1); }
+  .it:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+  .langs { display: flex; gap: .1rem; }
+  .flag { opacity: .62; }
+  .flag :global(svg) { width: 28px; height: 28px; border-radius: 50%; display: block; }
+  .flag:hover { opacity: 1; background: none; transform: scale(1.1); }
+  .flag[aria-current='true'] { opacity: 1; }
+  /* anel no idioma ativo (a bandeira é 28px dentro do alvo de 44px) */
+  .flag[aria-current='true']::before { content: ''; position: absolute; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(6,37,127, .35); }
+  .i-moon { display: none; }
+  :global(html[data-theme='dark']) .dock .i-sun { display: none; }
+  :global(html[data-theme='dark']) .dock .i-moon { display: block; }
+  .dock-menu { width: 52px; height: 52px; margin-left: .1rem; }
+  .dock-menu:hover .ring { transform: rotate(-90deg) scale(1.08); }
+  .ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); transform: rotate(-90deg); overflow: visible; transition: transform .4s cubic-bezier(.2,.9,.2,1); pointer-events: none; }
+  .ring circle { fill: none; stroke-width: 2; }
+  .track { stroke: var(--line); }
+  .arc { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .bars { display: grid; gap: 6px; justify-items: center; position: relative; }
+  .bars i { display: block; height: 2px; width: 20px; background: currentColor; border-radius: 2px; transition: transform .45s cubic-bezier(.2,.9,.2,1), width .3s; }
+  .bars i:last-child { width: 12px; }
+  .dock-menu:hover .bars i:last-child { width: 20px; }
+  .dock-menu[aria-expanded='true'] .bars i { width: 20px; }
+  .dock-menu[aria-expanded='true'] .bars i:first-child { transform: translateY(4px) rotate(45deg); }
+  .dock-menu[aria-expanded='true'] .bars i:last-child { transform: translateY(-4px) rotate(-45deg); }
+  /* nasce quando o header sai da tela (main.ts liga html.fab-on e anima com GSAP) */
+  :global(html.js:not(.reduced)) .dock { opacity: 0; visibility: hidden; transform: scale(.4); }
+  :global(html.reduced:not(.fab-on)) .dock { display: none; }
+  :global(html.menu-open) .dock { --fg: var(--c-lb); --bg: var(--c-escuro); --focus: var(--c-destaque); --accent: var(--c-destaque); }
+  /* sem hover (toque) ou tela estreita: sempre aberto; o alvo de toque segue >= 44px */
+  @media (hover: none), (max-width: 640px) {
+    .dock { right: .75rem; bottom: calc(.75rem + var(--dock-lift, 0px)); }
+    .extra { max-width: 230px; opacity: 1; transition: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .extra { transition: none; } }
+</style>
+
+<style is:global>
+  /* o vidro padrão "acende" invertendo no hover e cresce: aqui a pílula inteira não inverte (as bandeiras ficariam sobre fundo invertido); o hover é de cada botão */
+  html .dock.glass.glass, html .dock.glass.glass:is(:hover, :focus-within, :focus-visible) { transform-origin: 100% 100%; transition: background-color .25s, color .25s, box-shadow .25s; }
+  html .dock.glass.glass { --glass-tint: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); } /* sobre o azul/slides o texto precisa de AA: mais opaco e mais blur, continua vidro */
+  html .dock.glass.glass:is(:hover, :focus-within, :focus-visible) { background: var(--glass-tint); color: var(--fg); }
+</style>

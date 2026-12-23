@@ -1,0 +1,168 @@
+---
+import type { Lang } from '../i18n/ui';
+import { rich } from '../i18n/rich';
+import fs from 'node:fs';
+import path from 'node:path';
+import { forLang, years, careerText, links } from '../data/carreira';
+const { lang } = Astro.props as { lang: Lang };
+const t = careerText[lang];
+const items = forLang(lang);
+// fotos do ano (as mesmas da linha do tempo do desktop): public/carreira/<ano>/central.webp + fundo-N.webp. Só entra o que existir no build.
+const pub = (rel: string) => path.join(process.cwd(), 'public', rel);
+const ver = (rel: string) => `/${rel}?v=${Math.round(fs.statSync(pub(rel)).mtimeMs).toString(36)}`;
+const dims: Record<string, number[]> = fs.existsSync(pub('carreira/fotos.json')) ? JSON.parse(fs.readFileSync(pub('carreira/fotos.json'), 'utf-8')) : {};
+const shots = (y: number) => ['central', ...Array.from({ length: 8 }, (_, i) => `fundo-${i + 1}`)]
+  .filter((n) => fs.existsSync(pub(`carreira/${y}/${n}.webp`)))
+  .slice(0, 5)
+  .map((n) => { const d = dims[`${y}/${n}`] ?? [4, 5]; return { src: ver(`carreira/${y}/${n}.webp`), w: d[0], h: d[1] }; });
+---
+<!-- Carreira, opção A: trilho vertical com fio que se desenha ao rolar, anos grandes ao fundo e cartões em duas raias.
+     Dados em src/data/carreira.ts. Sem hover obrigatório: cada cartão é um botão (aria-expanded). -->
+<div class="career career-v" aria-labelledby="career-title">
+  <header class="head">
+    <h2 id="career-title" data-reveal="blocks" set:html={rich(t.title)} />
+    <p class="lead">{t.lead}</p>
+  </header>
+
+  <div class="lanes mono" aria-hidden="true"><span>{t.laneSchool}</span><span></span><span>{t.laneWork}</span></div>
+
+  <ol class="track">
+    <li class="thread" aria-hidden="true"><i class="thread-bg"></i><i class="thread-fill"></i></li>
+    {years.map((y) => (
+      <li class="year" data-year={y}>
+        <span class="yr" aria-hidden="true">{y}</span>
+        {shots(y).length > 0 && (
+          <div class="shots" aria-hidden="true" data-shots>
+            {shots(y).map((f) => <img src={f.src} alt="" width={f.w} height={f.h} loading="lazy" decoding="async" />)}
+          </div>
+        )}
+        <ul class="cards">
+          {items.filter((e) => e.year === y).map((e) => (
+            <li class={`card lane-${e.lane}`} data-card>
+              <button type="button" class="face" aria-expanded="false" aria-controls={`more-${e.id}`} data-acc data-cursor="+">
+                <span class="meta mono">
+                  <span>{e.period}</span>
+                  {e.now && <span class="now"><i aria-hidden="true"></i>{t.now}</span>}
+                  <span class="lane-tag">{e.lane === 'school' ? t.laneSchool : t.laneWork}</span>
+                </span>
+                <span class="ttl">{e.title}</span>
+                <span class="org">{e.org === 'CEAP' && <img class="lg" src="/carreira/logo-ceap.png" alt="" width="76" height="31" loading="lazy" decoding="async" />}{e.org}{e.tbc && <b class="tbc"> {t.tbc}</b>}{e.sample && <b class="tbc"> {t.sample}</b>}</span>
+                <span class="sum">{e.summary}</span>
+                <span class="chev" aria-hidden="true"></span>
+                <span class="sr-only">{t.open}</span>
+              </button>
+              <div class="more" id={`more-${e.id}`} role="region" aria-label={e.title}>
+                {e.detail.map((p) => <p>{p}</p>)}
+                {e.tbc && <p class="miss mono">{t.missing}: {e.tbc} {t.tbc}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </li>
+    ))}
+    <li class="end" aria-hidden="true"><i class="pulse"></i></li>
+  </ol>
+
+  <p class="foot mono">
+    <a href={links.github} target="_blank" rel="noopener noreferrer">{t.github} ↗</a>
+    <a href="/pt/carreira-c/">{t.mockC}</a>
+  </p>
+</div>
+
+<style>
+  .career { position: relative; padding: clamp(5rem, 12vw, 10rem) calc(var(--pad) + 1.6rem) clamp(5rem, 12vw, 10rem) var(--pad); overflow: clip; --gap: 4.5rem; }
+  .head { max-width: 46rem; margin: 0 auto clamp(2.5rem, 6vw, 5rem); text-align: center; }
+  h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.6rem, 7vw, 6rem); line-height: .95; text-transform: uppercase; margin: .6rem 0 1rem; }
+  .lead { color: color-mix(in srgb, var(--fg) 78%, var(--bg)); line-height: 1.5; max-width: 38rem; margin: 0 auto; }
+
+  .lanes { display: grid; grid-template-columns: 1fr var(--gap) 1fr; max-width: 70rem; margin: 0 auto 1.5rem; color: color-mix(in srgb, var(--fg) 72%, var(--bg)); }
+  .lanes span:first-child { text-align: right; padding-right: 1rem; }
+  .lanes span:last-child { padding-left: 1rem; }
+
+  .track { list-style: none; padding: 0; position: relative; max-width: 70rem; margin: 0 auto; }
+  .thread { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; list-style: none; z-index: 1; }
+  .thread i { position: absolute; inset: 0; display: block; }
+  .thread-bg { background: var(--line); }
+  .thread-fill { background: var(--fg); transform-origin: top; will-change: transform; }
+
+  .year { position: relative; padding: 2.2rem 0; list-style: none; }
+  .yr { position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 0; pointer-events: none;
+    font-family: var(--font-display); font-weight: 700; font-size: clamp(8rem, 24vw, 22rem); line-height: .9; color: var(--fg); opacity: .07; will-change: transform; }
+  .cards { list-style: none; padding: 0; position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) var(--gap) minmax(0, 1fr); row-gap: 1.25rem; padding-top: clamp(2.5rem, 7vw, 6rem); }
+  .card { position: relative; list-style: none; min-width: 0; }
+  /* fotos do ano: faixa com rolagem lateral própria (toque), alinhada às raias; a 1ª é a foto principal do ano */
+  .shots { position: relative; z-index: 2; display: flex; gap: .6rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    scrollbar-width: none; padding: clamp(2.5rem, 7vw, 6rem) 0 0; max-width: 46rem; margin: 0 auto; }
+  .shots::-webkit-scrollbar { display: none; }
+  .shots img { flex: none; height: clamp(9rem, 38vw, 15rem); width: auto; border-radius: .6rem; object-fit: cover; scroll-snap-align: start; background: color-mix(in srgb, var(--fg) 8%, var(--bg)); }
+  .shots + .cards { padding-top: 1.5rem; }
+  .lane-school { grid-column: 1; }
+  .lane-work { grid-column: 3; }
+  /* conector e ponto na trilha */
+  .card::before { content: ''; position: absolute; top: 1.7rem; width: calc(var(--gap) / 2); height: 1px; background: var(--fg); opacity: .5; }
+  .card::after { content: ''; position: absolute; top: calc(1.7rem - 5px); width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); }
+  .lane-school::before { left: 100%; }
+  .lane-school::after { left: calc(100% + var(--gap) / 2 - 5.5px); }
+  .lane-work::before { right: 100%; }
+  .lane-work::after { right: calc(100% + var(--gap) / 2 - 5.5px); }
+
+  .face { display: grid; gap: .45rem; width: 100%; text-align: left; padding: 1.1rem 3rem 1.1rem 1.2rem; min-height: 44px; position: relative;
+    background: var(--bg); border: 1px solid var(--line); border-radius: .6rem; cursor: pointer; transition: border-color .3s, transform .3s; }
+  .face:hover { border-color: var(--fg); }
+  .face[aria-expanded='true'] { border-color: var(--fg); }
+  .meta { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; color: color-mix(in srgb, var(--fg) 72%, var(--bg)); }
+  .now { display: inline-flex; align-items: center; gap: .35rem; color: var(--fg); }
+  .now i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.8s ease-in-out infinite; }
+  .lane-tag { display: none; }
+  .ttl { font-size: clamp(1.1rem, 1.6vw, 1.4rem); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+  .org { font-weight: 500; color: color-mix(in srgb, var(--fg) 78%, var(--bg)); }
+  .lg { display: block; height: 28px; width: auto; margin-bottom: .35rem; }
+  :global(html[data-theme='dark']) .lg { filter: invert(1) hue-rotate(180deg); }
+  .sum { color: color-mix(in srgb, var(--fg) 78%, var(--bg)); line-height: 1.45; font-size: .95rem; }
+  .tbc { font-weight: 500; font-style: italic; border-bottom: 1px dashed var(--fg); white-space: nowrap; }
+  .chev { position: absolute; right: 1.1rem; top: 1.25rem; width: 14px; height: 14px; transition: transform .35s cubic-bezier(.65,0,.35,1); }
+  .chev::before, .chev::after { content: ''; position: absolute; background: var(--fg); }
+  .chev::before { left: 0; right: 0; top: 6px; height: 2px; }
+  .chev::after { top: 0; bottom: 0; left: 6px; width: 2px; }
+  .face[aria-expanded='true'] .chev { transform: rotate(45deg); }
+
+  .more { padding: .9rem 1.2rem 0; display: grid; gap: .6rem; line-height: 1.55; font-size: .95rem; color: color-mix(in srgb, var(--fg) 85%, var(--bg)); }
+  .more[hidden] { display: none; }
+  .more:not([hidden]) { animation: reveal .5s cubic-bezier(.16,1,.3,1) both; }
+  .miss { text-transform: none; letter-spacing: .02em; font-size: .72rem; }
+
+  .end { list-style: none; position: relative; height: 2rem; z-index: 2; }
+  .pulse { position: absolute; left: 50%; top: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); animation: pulse 1.8s ease-in-out infinite; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 2rem; margin-top: 3rem; }
+  .foot a { position: relative; padding: .75rem .25rem; border-bottom: 1px solid var(--fg); }
+  /* alvo de toque >= 44 px sem mudar o visual (o link tem 40 px) */
+  .foot a::after { content: ''; position: absolute; inset: -4px 0; }
+
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: .45; } }
+  @keyframes reveal { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+  /* celular: coluna única, fio à esquerda */
+  @media (max-width: 760px) {
+    .career { --gap: 2rem; padding-right: var(--pad); }
+    .shots { margin-left: var(--gap); margin-right: calc(-1 * var(--pad)); padding-right: var(--pad); scroll-padding-left: 0; }
+    .tbc { white-space: normal; }
+    .lanes { display: none; }
+    .thread, .end .pulse { left: 1rem; }
+    .end .pulse { left: calc(1rem + 1px); }
+    .yr { left: auto; right: 0; transform: none; font-size: clamp(6.5rem, 38vw, 11rem); }
+    .cards { grid-template-columns: var(--gap) minmax(0, 1fr); }
+    .lane-school, .lane-work { grid-column: 2; }
+    .card::before { left: calc(var(--gap) * -1 + 1rem + 1px); right: auto; width: calc(var(--gap) - 1rem - 1px); }
+    .card::after { left: calc(var(--gap) * -1 + 1rem - 4.5px); right: auto; }
+    .lane-tag { display: inline; }
+    .head { text-align: left; margin-left: 0; }
+    .lead { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .now i, .pulse { animation: none; }
+    .more:not([hidden]) { animation: none; }
+    .chev, .face { transition: none; }
+  }
+  :global(html.reduced) .now i, :global(html.reduced) .pulse, :global(html.reduced) .more:not([hidden]) { animation: none; }
+  :global(html.reduced) .thread-fill { transform: none; }
+</style>

@@ -1,0 +1,72 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang];
+
+// Traços da assinatura NA ORDEM em que se escreve (coordenadas da imagem 1299x517).
+// Cada traço vira um caminho suave (Catmull-Rom -> Bézier) que revela a tinta num <canvas> (scripts/splash-ink.ts).
+const strokes: [number, number][][] = [
+  // 1) entrada do R: do gancho à esquerda, sobe, faz a laçada e volta pela diagonal até a barra
+  [[40,226],[60,218],[110,188],[160,162],[230,138],[300,115],[380,92],[450,75],[520,62],[600,53],[670,50],[715,55],[740,72],[738,88],[710,112],[660,134],[600,158],[540,180],[480,205],[420,228],[360,248],[300,264]],
+  // 2) perna do R: diagonal de cima para baixo
+  [[470,112],[440,148],[405,185],[370,222],[330,255],[295,290],[260,325],[225,362],[200,392]],
+  // 3) barra do R
+  [[200,276],[250,270],[300,266],[350,268],[410,271],[470,277],[500,281]],
+  // 4) haste do P: de baixo para cima
+  [[396,468],[425,438],[455,408],[490,372],[525,334],[560,298],[600,255],[645,200]],
+  // 5) barriga do P
+  [[500,213],[560,203],[620,190],[690,178],[760,168],[830,164],[880,168],[903,182],[895,200],[860,218],[810,233],[750,250],[690,265],[620,284],[560,300],[495,320]],
+  // 6) rabisco final (a perna comprida do P)
+  [[740,264],[800,254],[880,240],[960,228],[1040,218],[1120,208],[1190,202],[1250,198]],
+];
+---
+<!-- ATIVO CENTRAL DO SPLASH: o #sig abaixo (assinatura-clara.png). Para trocar pelo monograma RP: troque data-src do #sig (e a proporção 1299x517 em splash-ink.ts e SIG_ASPECT em main.ts).
+     ALVO DO VOO: o link do canto do header (SIG_TARGET em main.ts = '#top .sig'). A tinta usa a cor do texto (--fg, segue o tema); o PNG entra só como alfa. -->
+<div class="splash" id="splash">
+  <i class="bg" id="s-bg"></i>
+  <div class="panel" id="panel">
+    <!-- #sig: a caixa que voa (só transform). A tinta é desenhada no canvas; a caneta é um ponto HTML que anda por transform. -->
+    <div class="sig" id="sig" data-strokes={JSON.stringify(strokes)} data-src="/assinatura-clara.png" aria-hidden="true">
+      <canvas id="ink" width="1299" height="517"></canvas>
+      <i class="pen" id="pen"></i>
+    </div>
+    <!-- rodapé do splash: contador (esq.) · nome · Pular (dir.); no mobile empilha na mesma ordem -->
+    <div class="foot">
+      <span class="pct mono" id="s-pct" aria-hidden="true">0%</span>
+      <p class="label mono" id="s-label" aria-hidden="true">{t.splashLabel}</p>
+      <button type="button" id="skip" class="skip glass mono" data-liquid="press"><span>{t.skip} <span aria-hidden="true">↵</span></span></button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .splash { position: fixed; inset: 0; z-index: 100; display: none; pointer-events: none; }
+  :global(html.js.is-splash) .splash { display: block; pointer-events: auto; }
+  :global(html.is-splash) { overflow: hidden; }
+  /* fundo e tinta seguem o tema (--bg/--fg do html). O fundo é um DISCO centrado na marca do header, grande o bastante para cobrir a tela
+     (main.ts posiciona e mede); no pullback ele encolhe até a marca só por transform: scale (sem clip-path animado = sem repintura). */
+  .bg { position: absolute; inset: 0; background: var(--bg); } /* retângulo até o JS virar disco (sem cantos descobertos antes do script) */
+  .bg.disc { inset: 0 auto auto 0; border-radius: 50%; transform-origin: 50% 50%; will-change: transform; }
+  .panel { --focus: var(--c-destaque); position: absolute; inset: 0; color: var(--fg); display: grid; place-items: center; }
+  .sig { position: relative; width: min(66vw, 620px); aspect-ratio: 1299 / 517; transform-origin: 50% 50%; will-change: transform; }
+  .sig canvas { display: block; width: 100%; height: 100%; }
+  /* caneta: r=7 no espaço 1299x517 da assinatura */
+  .pen { position: absolute; left: 0; top: 0; width: calc(100% * 14 / 1299); aspect-ratio: 1; margin: calc(100% * -7 / 1299) 0 0 calc(100% * -7 / 1299); border-radius: 50%;
+    background: var(--accent); opacity: 0; will-change: transform; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c-claro) 80%, transparent)); }
+  .foot { position: absolute; left: var(--pad); right: var(--pad); bottom: 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+  .label { margin: 0; opacity: 0; letter-spacing: .22em; white-space: nowrap; }
+  .pct { min-width: 3.2rem; opacity: .4; font-variant-numeric: tabular-nums; pointer-events: none; }
+  :global(html.reduced) .pct { display: none; }
+  @media (max-width: 600px) { .foot { flex-direction: column; justify-content: flex-end; gap: 1rem; } .pct { min-width: 0; } }
+  .skip { all: unset; box-sizing: border-box; position: relative; min-height: 44px; display: inline-flex; align-items: center; padding: 0 1.1rem; border-radius: 99px; cursor: pointer; }
+  /* html.splash-lite (main.ts, do início do splash até a intro assentar): sem backdrop-filter nos vidros e sem o grão (mix-blend) do hero.
+     Sobre o hero em movimento eles viram render passes de GPU a cada quadro (medido: frames de 80–200 ms). Voltam com fade curto. */
+  :global(html.splash-lite .glass.glass) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(html.js .hero::after) { transition: opacity .6s ease; }
+  :global(html.splash-lite .hero::after) { opacity: 0; }
+  /* enquanto o splash toca, a marca do header e os controles esperam (a marca "pousa"; o resto entra com o hero) */
+  /* 0,001 e não 0: com opacidade 0 o Chrome não rasteriza; o custo todo caía no 1º quadro do fade (pico medido de ~100 ms) */
+  :global(html.is-splash #top .sig i), :global(html.is-splash #top > :not(.sig)) { opacity: .001; }
+  /* a barra de rolagem volta quando o splash sai: sem a calha reservada, a largura mudava = relayout da página inteira e o hero pulava ~15 px */
+  :global(html.js) { scrollbar-gutter: stable; }
+</style>

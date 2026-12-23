@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import Splash from './Splash.astro';
+import Header from './Header.astro';
+import Menu from './Menu.astro';
+import Cursor from './Cursor.astro';
+import Dock from './Dock.astro';
+import Hourglass from './Hourglass.astro';
+import Hero from './Hero.astro';
+import About from './About.astro';
+import Career from './Career.astro';
+import Teacher from './Teacher.astro';
+import Work from './Work.astro';
+import Marquee from './Marquee.astro';
+import Faq from './Faq.astro';
+import Contact from './Contact.astro';
+import Footer from './Footer.astro';
+import type { Lang } from '../i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+---
+<Base lang={lang}>
+  <Splash lang={lang} />
+  <Header lang={lang} />
+  <Menu lang={lang} />
+  <Hourglass />
+  <Cursor />
+  <main>
+    <Hero lang={lang} />
+    <About lang={lang} />
+    <Career lang={lang} />
+    <Teacher lang={lang} />
+    <Work lang={lang} />
+    <Marquee lang={lang} />
+    <Faq lang={lang} />
+    <Contact lang={lang} />
+  </main>
+  <Footer lang={lang} />
+  <Dock lang={lang} />
+  <script>
+    import '../scripts/main';
+    import '../scripts/marquee';
+    import '../scripts/sections'; // depois do main: gatilhos nascem após o pin da Carreira
+    import { initLiquid } from '../scripts/liquid'; initLiquid(); // botões líquidos (copiar e pressionar)
+  </script>
+</Base>

@@ -1,0 +1,178 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+import { footerText, socials, ctaHref, legalPaths } from '../data/contato';
+const { lang } = Astro.props as { lang: Lang };
+const t = footerText[lang];
+const n = ui[lang].nav;
+const nav = [['#inicio', t.home], ['#sobre', n.about], ['#carreira', n.career], ['#professor', n.teacher], ['#trabalhos', n.work], ['#faq', 'FAQ'], ['#contato', n.contact]];
+const profiles = socials.filter((c) => c.url); // só redes com URL real
+const icons: Record<string, string> = {
+  linkedin: 'M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3V9.5zm6.5 0h3.8v1.6h.06c.53-1 1.84-2.06 3.8-2.06 4.06 0 4.8 2.67 4.8 6.14V21h-4v-5.07c0-1.2-.02-2.76-1.68-2.76-1.68 0-1.94 1.31-1.94 2.67V21h-4V9.5z',
+  github: 'M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.47-1.1-1.47-.9-.62.07-.6.07-.6 1-.07 1.52 1.03 1.52 1.03.89 1.52 2.34 1.08 2.9.83.09-.64.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z',
+  instagram: 'M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.25-3.25a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z',
+};
+const legal = legalPaths[lang];
+const [h1, ...hr] = t.headline.split(' ');
+const h2 = hr.join(' ');
+const year = new Date().getFullYear();
+// botão: LinkedIn quando houver URL confirmada; senão cai em #contato (âncora interna) e mostra o aviso
+const external = !!ctaHref;
+---
+<!-- Rodapé (referência: rodapé do Lando Norris): CARTÃO escuro arredondado inset, com ABA no topo e ORELHAS nos cantos de baixo,
+     sobre o fundo (gradiente da paleta A). © e links legais ficam nas orelhas, sobre a cor externa. Sem elemento central e sem marquee
+     (slot [data-slot="marquee"] reservado). Arte de fundo trocável: public/footer/arte.svg. Botão: ctaHref em data/contato.ts (futuro Linktree). -->
+<footer class="foot" aria-label={t.site}>
+  <div class="card">
+    <div class="card-bg" aria-hidden="true" data-shape></div>
+
+    <div class="stage" data-foot-reveal>
+      <div class="sig" role="img" aria-label={t.sig}></div>
+      <p class="headline"><span class="w" data-wave>{h1}</span> <span class="s" data-wave><span class="c1">{h2.charAt(0)}</span>{h2.slice(1)}</span></p>
+    </div>
+
+
+    <nav class="col l" aria-label={t.nav}>
+      <p class="h mono">{t.nav}</p>
+      <ul>{nav.map(([href, label], i) => <li><a href={href} class={i === nav.length - 1 ? 'hot' : ''} data-liquid="go">{label}</a></li>)}</ul>
+    </nav>
+
+    <div class="col r">
+      <p class="h mono">{t.profiles}</p>
+      <ul>
+        {profiles.map((c) => <li><a href={c.url} target="_blank" rel="noopener noreferrer" data-liquid="go"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d={icons[c.id]} fill="currentColor" /></svg>{c.label}</a></li>)}
+      </ul>
+    </div>
+
+    <div class="marquee" data-slot="marquee" aria-hidden="true"></div>
+
+    <div class="act">
+      <a class="cta glass pulse" href={ctaHref ?? '#contato'} data-cursor=" " data-liquid="go" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{t.cta}{external && <span aria-hidden="true"> ↗</span>}</a>
+    </div>
+  </div>
+
+  <div class="tab tl"><p class="mono">© {year} {t.rights}</p></div>
+  <div class="tab tr">
+    <ul class="links" aria-label={t.legal}>
+      <li><a href={legal.privacy} class="mono">{t.privacy}</a></li>
+      <li><a href={legal.terms} class="mono">{t.terms}</a></li>
+      <li><a href="#inicio" class="mono" data-cursor="↑">{t.top} <span aria-hidden="true">↑</span></a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+  import { initWave } from '../scripts/wave';
+  if (!document.documentElement.classList.contains('reduced')) document.querySelectorAll<HTMLElement>('[data-wave]').forEach(initWave);
+  // Contorno único do cartão: aba do topo com curvas côncavas + cantos, num só path (clip-path). Refaz ao redimensionar.
+  const bg = document.querySelector<HTMLElement>('[data-shape]');
+  if (bg) {
+    const card = bg.parentElement as HTMLElement;
+    const draw = () => {
+      const cs = getComputedStyle(card.parentElement as HTMLElement);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const H = parseFloat(cs.getPropertyValue('--bump-h')) * (cs.getPropertyValue('--bump-h').includes('rem') ? rem : 1);
+      const R = parseFloat(cs.getPropertyValue('--rad')); const r = H / 2;
+      const w = card.clientWidth, h = card.clientHeight + H;
+      const W = Math.min(Math.max(w * 0.22, 9 * rem), 19 * rem), cx = w / 2, L = cx - W / 2, Rt = cx + W / 2;
+      const d = `M0 ${H + R}A${R} ${R} 0 0 1 ${R} ${H}H${L - r}A${r} ${r} 0 0 0 ${L} ${H - r}A${r} ${r} 0 0 1 ${L + r} 0H${Rt - r}A${r} ${r} 0 0 1 ${Rt} ${r}A${r} ${r} 0 0 0 ${Rt + r} ${H}H${w - R}A${R} ${R} 0 0 1 ${w} ${H + R}V${h}H0Z`;
+      bg.style.clipPath = `path('${d}')`; bg.classList.add('shaped');
+    };
+    draw(); new ResizeObserver(draw).observe(card); addEventListener('resize', draw);
+  }
+  // Entrada sutil (assinatura traçada + título subindo) ao chegar ao rodapé. Sem JS ou com reduced-motion: tudo já visível.
+  const el = document.querySelector<HTMLElement>('[data-foot-reveal]');
+  const root = document.documentElement;
+  if (el) {
+    if (root.classList.contains('reduced') || !('IntersectionObserver' in window)) el.classList.add('in');
+    else new IntersectionObserver((es) => es.forEach((e) => { el.classList.toggle('in', e.isIntersecting); }), { threshold: 0.25 }).observe(el); // bidirecional: sai da tela, reverte; volta, repete
+  }
+</script>
+
+<style>
+  .foot {
+    --inset: clamp(17px, 5.5vw, 5.5rem); --rad: 28px; --bump-h: 3.2rem; --th: 2.9rem; --r: 1.45rem; --tc: clamp(11rem, 30vw, 30rem);
+    /* cores: o cartão é sempre escuro; o fundo externo e o texto das orelhas seguem o tema */
+    --card: var(--c-escuro); --outer-t: var(--c-lb); --outer-b: var(--c-claro); --ot: var(--c-escuro); --ota: var(--c-acct);
+    --fg: #fff; --bg: var(--c-escuro); --mute: color-mix(in srgb, #fff 88%, var(--c-escuro)); --accent: var(--c-destaque); --focus: var(--c-destaque); --soft: var(--c-claro);
+    --ge: 255 255 255; --gs: 0 0 0;
+    --tone-bg: var(--outer-b); /* cor-base p/ o indicador de rolagem (hourglass.ts) escolher o tom de contraste */
+    position: relative; z-index: 3; margin-top: calc(var(--foot-h, 0px) * -1); min-height: 100svh; display: flex; padding: calc(var(--bump-h) + 1.4rem) var(--inset) 0; color: var(--fg);
+    background: linear-gradient(180deg, var(--outer-t) 0%, var(--outer-b) 60%, var(--outer-b) 100%);
+  }
+  :global(html[data-theme='dark']) .foot { --card: #020a1f; --outer-t: var(--c-escuro); --outer-b: var(--c-principal); --ot: #fff; --ota: var(--c-destaque); }
+
+  .card { position: relative; flex: 1; display: grid; grid-template-columns: 1fr minmax(0, 44rem) 1fr; grid-template-rows: auto 1fr auto auto; grid-template-areas: "stage stage stage" "l . r" "mq mq mq" "act act act";
+    align-items: center; justify-items: center; padding: clamp(1.4rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.5rem) calc(var(--th) + 1.2rem); gap: clamp(.6rem, 1.5vw, 1.2rem) 0; }
+  .card-bg { position: absolute; inset: 0; z-index: -1; border-radius: var(--rad) var(--rad) 0 0; overflow: hidden; background: var(--card); pointer-events: none; }
+  .card-bg::before { content: ''; position: absolute; inset: 0; background: url(/footer/arte.svg) center / cover no-repeat; }
+  .card-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 105%, color-mix(in srgb, var(--c-principal) 55%, transparent), transparent 70%); }
+  .card { z-index: 0; isolation: isolate; }
+
+  /* contorno ÚNICO do cartão (aba do topo + cantos): um clip-path path() montado pelo script abaixo na própria .card-bg (uma camada só: sem emendas
+     nem "bicos"). Sem JS: retângulo arredondado sem aba. */
+  .card-bg.shaped { top: calc(var(--bump-h) * -1); border-radius: 0; }
+
+  .stage { grid-area: stage; display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(.2rem, 1vw, .6rem); }
+  /* assinatura: máscara com a cor do texto; revelada da esquerda para a direita, como escrita */
+  .sig { width: clamp(7rem, 13vw, 11rem); aspect-ratio: 1299 / 517; background: var(--fg);
+    -webkit-mask: url(/assinatura-clara.png) center / contain no-repeat; mask: url(/assinatura-clara.png) center / contain no-repeat; }
+  .c1 { display: inline-block; }
+  .headline { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; line-height: .94; font-size: clamp(2.8rem, 6.2vw, 5.6rem); text-wrap: balance; }
+  .headline .w, .headline .s { display: table; margin-inline: auto; white-space: nowrap; } /* a área de toque é só a palavra */ .headline .w { color: #fff; } .headline .s { color: var(--soft); }
+
+  .col { text-align: center; align-self: center; } .col.l { grid-area: l; justify-self: end; } .col.r { grid-area: r; justify-self: start; }
+  .h { color: var(--mute); margin-bottom: .5rem; font-size: .66rem; }
+  ul { list-style: none; padding: 0; display: grid; gap: 0; }
+  .col a { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 36px; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: clamp(1.2rem, 1.6vw, 1.45rem); letter-spacing: .01em; line-height: 1;
+    border-bottom: 2px solid transparent; transition: border-color .25s, color .25s; }
+  .col a:hover { border-color: var(--accent); }
+  .col a.hot { color: var(--c-destaque); } /* detalhe em limão (último item), como o STORE da referência */
+  .col svg { flex: none; }
+
+  .marquee { grid-area: mq; width: 100%; min-height: clamp(1rem, 2.5vw, 2.4rem); } /* faixa reservada para as marcas (futuro) */
+  .act { grid-area: act; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+
+  .cta { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 3.2rem; padding: 0 2.2rem; border-radius: 999px; font-family: var(--font-body); font-weight: 600; font-size: 1rem; }
+  :global(html[data-theme]) .foot .glass.glass { --ge: 255 255 255; --gs: 0 0 0; color: #fff; }
+  :global(html[data-theme]) .foot .glass.glass:is(:hover, :focus-visible) { background: color-mix(in srgb, #fff 90%, transparent); color: var(--c-escuro); }
+
+  /* orelhas dos cantos de baixo: caixas na cor externa, com curva em S até o cartão; © à esquerda, links legais à direita */
+  .tab { position: absolute; bottom: 0; height: var(--th); display: flex; align-items: center; background: var(--outer-b); color: var(--ot); z-index: 3; }
+  .tab::before, .tab::after { content: ''; position: absolute; width: var(--r); height: var(--r); pointer-events: none; }
+  .tab { width: calc(var(--inset) + var(--tc)); box-sizing: border-box; }
+  .tab.tl { left: 0; padding: 0 .4rem 0 calc(var(--inset) + .2rem); border-top-right-radius: var(--r); }
+  .tab.tr { right: 0; padding: 0 max(calc(var(--inset) + .2rem), 6.2rem) 0 .4rem; justify-content: flex-end; border-top-left-radius: var(--r); }
+  /* curva em S: o raio do canto de cima + a "orelha" convexa embaixo */
+  .tab.tl::after { left: 100%; bottom: 0; background: radial-gradient(circle at 100% 0, transparent var(--r), var(--outer-b) calc(var(--r) + .5px)); }
+  .tab.tr::after { right: 100%; bottom: 0; background: radial-gradient(circle at 0 0, transparent var(--r), var(--outer-b) calc(var(--r) + .5px)); }
+  /* canto de baixo do cartão (raio) acima de cada orelha */
+  .tab.tl::before { left: var(--inset); bottom: 100%; width: var(--rad); height: var(--rad); background: radial-gradient(circle at 100% 0, transparent var(--rad), var(--outer-b) calc(var(--rad) + .5px)); }
+  .tab.tr::before { right: var(--inset); bottom: 100%; width: var(--rad); height: var(--rad); background: radial-gradient(circle at 0 0, transparent var(--rad), var(--outer-b) calc(var(--rad) + .5px)); }
+  .tab p, .tab a { font-size: .66rem; letter-spacing: .04em; }
+  .links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 .9rem; flex-wrap: nowrap; }
+  .tab a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 1px solid transparent; transition: border-color .25s; }
+  .tab a:hover { border-color: var(--ota); }
+  .tab :focus-visible { outline-color: var(--ot) !important; }
+
+  /* entrada: só com JS (html.js) e sem reduced-motion; o estado final é o padrão */
+  :global(html.js:not(.reduced)) .stage:not(.in) .sig { clip-path: inset(0 100% 0 0); }
+  :global(html.js:not(.reduced)) .stage:not(.in) .headline { opacity: 0; transform: translateY(18px); }
+  :global(html.js:not(.reduced)) .stage .sig { transition: clip-path 1.5s cubic-bezier(.65, 0, .35, 1); }
+  :global(html.js:not(.reduced)) .stage .headline { transition: opacity .9s ease, transform .9s cubic-bezier(.2, .8, .2, 1); }
+  .stage.in .headline { transition-delay: .5s; }
+  @media (prefers-reduced-motion: reduce) { .stage .sig, .stage .headline { clip-path: none !important; opacity: 1 !important; transform: none !important; } }
+
+  @media (max-width: 900px) {
+    .foot { min-height: 0; --th: 3.2rem; }
+    .card { grid-template-columns: 1fr 1fr; grid-template-rows: auto; grid-template-areas: "stage stage" "act act" "l r" "mq mq"; gap: 1rem 1rem; padding-top: 2rem; }
+    .col.l, .col.r { justify-self: center; align-self: start; }
+    .h { margin-bottom: .2rem; }
+      .foot { --tc: 36vw; --th: 3.6rem; --r: 1.8rem; }
+    .tab { width: 43%; }
+    .tab.tl { padding-left: calc(var(--inset) + .1rem); }
+    .tab.tr { padding-right: calc(var(--inset) + .1rem); padding-left: .2rem; }
+    .tab p, .tab a { font-size: .56rem; letter-spacing: .02em; line-height: 1.25; }
+    .tab a { min-height: 24px; }
+    .tab.tr .links { gap: 0 .6rem; flex-wrap: wrap; }
+  }
+</style>

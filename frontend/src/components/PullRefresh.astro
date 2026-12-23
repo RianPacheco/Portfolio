@@ -1,0 +1,49 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+const text = ui[lang].pullRefresh;
+---
+<div class="pr" data-pull-refresh aria-hidden="true">
+  <svg viewBox="0 0 44 44" width="44" height="44" focusable="false">
+    <circle class="pr-track" cx="22" cy="22" r="17" />
+    <circle class="pr-ring" cx="22" cy="22" r="17" />
+    <path class="pr-check" d="M13.5 22.8 19.6 29 31 16" pathLength="1" />
+  </svg>
+</div>
+<div class="pr-sr" role="status" aria-live="polite" data-pull-status data-text={text}></div>
+<style is:global>
+  /* suprime a atualização nativa do navegador só em telas de toque */
+  @media (pointer: coarse) { html, body { overscroll-behavior-y: contain; } }
+  .pr { position: fixed; z-index: 250; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); width: 56px; height: 56px; margin-left: -28px;
+    display: none; place-items: center; border-radius: 50%; transform: translate3d(0,-72px,0); opacity: 0; pointer-events: none; will-change: transform, opacity;
+    /* Liquid Glass claro: quase transparente (o que está atrás aparece e satura), aro especular fino e sombra suave */
+    background: color-mix(in srgb, var(--bg) 14%, transparent);
+    -webkit-backdrop-filter: blur(3px) saturate(2.2) brightness(1.08) contrast(1.05); backdrop-filter: blur(3px) saturate(2.2) brightness(1.08) contrast(1.05);
+    box-shadow: inset 6px 6px 10px -6px rgba(255,255,255,.95), inset -6px -6px 10px -6px rgba(255,255,255,.7), inset 0 0 14px color-mix(in srgb, var(--fg) 12%, transparent),
+      0 8px 22px -6px color-mix(in srgb, var(--fg) 38%, transparent); }
+  .pr::before { content: ''; position: absolute; inset: 0; border-radius: 50%; padding: 1.5px; pointer-events: none; /* aro em gradiente: luz no canto de cima e no oposto */
+    background: linear-gradient(135deg, rgba(255,255,255,1), rgba(255,255,255,.1) 35%, color-mix(in srgb, var(--fg) 30%, transparent) 55%, rgba(255,255,255,.15) 70%, rgba(255,255,255,.85));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+  @media (pointer: coarse) { .pr { display: grid; } }
+  .pr.back { transition: transform .38s cubic-bezier(.2,.9,.2,1), opacity .3s; }
+  .pr svg { display: block; transform: rotate(-90deg); overflow: visible; }
+  .pr circle { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .pr-track { stroke: color-mix(in srgb, var(--fg) 22%, transparent); }
+  .pr svg { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--escuro-ring, #03133a) 55%, transparent)); } /* contorno fino: o verde se lê também sobre fundo claro */
+  .pr-ring { stroke: #93e522; stroke-dasharray: 106.81; stroke-dashoffset: 106.81; transition: opacity .2s; }
+  .pr-check { fill: none; stroke: #93e522; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
+    transform: rotate(90deg); transform-origin: 22px 22px; } /* desfaz a rotação do anel */
+  .pr.ok .pr-ring { opacity: 0; }
+  .pr.ok .pr-check { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .35s cubic-bezier(.3,.7,.2,1) .12s; }
+  .pr.ok { transform: translate3d(0,0,0) scale(1.06) !important; }
+  /* o MESMO anel reaproveitado como carregador central do véu dos botões do Hero (main.ts: heroLoader clona este .pr) */
+  .hero-ld { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; will-change: transform, opacity; }
+  .pr.pr-veil { display: grid; position: relative; left: auto; top: auto; margin: 0; opacity: 1; transform: none !important; }
+  html.reduced .pr, html.reduced .pr * { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) { .pr, .pr * { transition: none !important; } }
+  .pr-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+</style>
+<script>
+  import { initPullRefresh } from '../scripts/pull-refresh';
+  initPullRefresh();
+</script>

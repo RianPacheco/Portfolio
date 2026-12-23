@@ -1,0 +1,19 @@
+---
+import { scrollLine as L } from '../data/scrollLine';
+---
+<!-- Linha de rolagem do FAQ: preenche a seção (atrás do texto, z-index -1; o .faq tem isolation:isolate) e se traça de cima a baixo
+     com a rolagem (ScrollTrigger scrub 1, scripts/sections.ts). Começa invisível já no CSS (dashoffset 1). Path em src/data/scrollLine.ts.
+     Decorativa (aria-hidden). reduced-motion: completa e estática. -->
+<div class="sl" data-scrollline aria-hidden="true">
+  <svg class="sl-d" viewBox="0 0 1440 860" preserveAspectRatio="none"><path d={L.d} pathLength="1" style={`stroke-width:${L.larguraDesktop}`} /></svg>
+  <svg class="sl-m" viewBox="0 0 28 900" preserveAspectRatio="none"><path d={L.dMobile} pathLength="1" style={`stroke-width:${L.larguraMobile}`} /></svg>
+</div>
+<style>
+  .sl { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .sl svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .sl path { fill: none; stroke: var(--hl); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .sl-m { display: none; }
+  /* ≤820 px: linha fina e discreta só na calha esquerda (28 px), sem cruzar texto */
+  @media (max-width: 820px) { .sl .sl-d { display: none; } .sl .sl-m { display: block; right: auto; width: 28px; opacity: .7; } }
+  :global(html.reduced) .sl path { stroke-dashoffset: 0; }
+</style>

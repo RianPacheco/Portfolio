@@ -1,0 +1,148 @@
+---
+// Carreira, LINHA DO TEMPO (desktop >= 1024 px, sem reduced-motion). Ref.: Tracing Art (Getty) — cena fixa, imagem central,
+// imagens pequenas atravessando em camadas e o ANO que troca no rodapé. Diferença: aqui a imagem central, o fundo e o texto mudam a cada ano.
+// Motor: scripts/career-t.ts (pin + rolagem vertical -> deslocamento lateral amortecido). Dados: data/carreira.ts (timeline).
+// Imagens: public/carreira/<id>/central.webp e fundo-1..6.webp; se não existirem no build, entra placeholder (ver public/carreira/README.md).
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Lang } from '../i18n/ui';
+import { plain } from '../i18n/rich';
+import { timeline, timelineText, careerText } from '../data/carreira';
+const { lang } = Astro.props as { lang: Lang };
+const t = timelineText[lang];
+const has = (rel: string) => fs.existsSync(path.join(process.cwd(), 'public', rel));
+// endereço com versão do arquivo: ao trocar a foto, o navegador não mostra a antiga do cache
+const ver = (rel: string) => `/${rel}?v=${Math.round(fs.statSync(path.join(process.cwd(), 'public', rel)).mtimeMs).toString(36)}`;
+// velocidade de cada camada (trás, meio, frente) em telas por período. >= 1: os cartões do ano seguinte ficam fora da tela até a troca
+// (com < 1 eles já apareciam sobre a imagem central); a diferença entre as camadas é o parallax.
+const SP = [1, 1.3, 1.65];
+// slots das 6 imagens de fundo (x/w em vw, y em % da altura, ar = largura/altura, camada). Ficam nas laterais: o meio é da imagem central.
+const SLOTS = [
+  { x: 3, y: 9, w: 8.5, ar: 0.8, l: 0 },
+  { x: 15, y: 41, w: 10.5, ar: 1.25, l: 1 },
+  { x: 3, y: 68, w: 8, ar: 1, l: 2 },
+  { x: 82, y: 9, w: 8, ar: 0.8, l: 0 },
+  { x: 70, y: 40, w: 11, ar: 1.25, l: 1 },
+  { x: 88, y: 60, w: 8.5, ar: 0.75, l: 2 },
+  { x: 22, y: 6, w: 7.5, ar: 0.8, l: 2 },
+  { x: 73, y: 70, w: 8, ar: 1.25, l: 0 },
+];
+// tamanho real de cada foto (public/carreira/fotos.json): o quadro segue a orientação da foto, sem cortar
+const dims: Record<string, number[]> = has('carreira/fotos.json') ? JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/carreira/fotos.json'), 'utf-8')) : {};
+const GHOSTS: { x: number; y: number; w: number; ar: number }[] = []; // sem quadrado vazio (pedido do Rian)
+const P = timeline.map((p, k) => {
+  const c = p[lang];
+  const central = has(`carreira/${p.id}/central.webp`) ? ver(`carreira/${p.id}/central.webp`) : null;
+  const bg = SLOTS.map((s, i) => {
+    const j = (k * 37 + i * 13) % 7 - 3, jy = (k * 23 + i * 17) % 11 - 5; // variação determinística por período
+    const src = has(`carreira/${p.id}/fundo-${i + 1}.webp`) ? ver(`carreira/${p.id}/fundo-${i + 1}.webp`) : null;
+    const d = dims[`${p.id}/fundo-${i + 1}`];
+    // foto na horizontal ganha largura para não ficar miúda
+    return { ...s, ...(d ? { ar: d[0] / d[1], w: d[0] > d[1] ? s.w * 1.35 : s.w } : {}), left: k * SP[s.l] * 100 + Math.min(Math.max(s.x + j, 2), 84), top: s.y + jy, src, tone: (i + k) % 3 };
+  }).filter((b) => b.src); // só cartão com foto
+  const ghosts = GHOSTS.map((g, i) => ({ ...g, left: k * SP[0] * 100 + g.x + ((k * 11 + i * 5) % 5) - 2 }));
+  return { ...p, c, central, bg, ghosts };
+});
+const first = P[0].year, last = P[P.length - 1].year;
+---
+<div class="career-t" role="region" aria-label={t.label}>
+  <h2 class="sr-only">{plain(careerText[lang].title)}</h2>
+  <div class="stage-t">
+    <!-- camadas de fundo: um transform por camada (career-t.ts). Cada período tem os seus cartões na sua "tela" da camada. -->
+    <div class="tl-bg" aria-hidden="true">
+      {SP.map((sp, li) => (
+        <div class="tl-layer" data-sp={sp} style={`z-index:${li}`}>
+          {li === 0 && P.flatMap((p) => p.ghosts.map((g) => <i class="tl-ghost" style={`left:${g.left.toFixed(2)}vw;top:${g.y}%;width:${g.w}vw;aspect-ratio:${g.ar}`}></i>))}
+          {P.flatMap((p) => p.bg.filter((b) => b.l === li).map((b) => (
+            <div class={`tl-card v${b.tone}`} style={`left:${b.left.toFixed(2)}vw;top:min(${b.top}%, calc(100% - ${(b.w / b.ar).toFixed(2)}vw - 5.5rem));width:${b.w}vw;aspect-ratio:${b.ar}`}>
+              {b.src ? <img src={b.src} alt="" width={Math.round(b.ar * 500)} height="500" loading="lazy" decoding="async" />
+                     : <span class="mono">{t.photo} — {p.year}</span>}
+            </div>
+          )))}
+        </div>
+      ))}
+    </div>
+
+    <!-- imagem central: uma por período, empilhadas; crossfade + leve deslize lateral pela posição (reversível por construção) -->
+    <div class="tl-center">
+      {P.map((p) => (
+        <figure class="tl-fig" aria-hidden={p.c.alt ? undefined : 'true'}>
+          {p.central ? <img src={p.central} alt={p.c.alt ?? ''} width="640" height="800" loading="lazy" decoding="async" />
+                     : <span class="ph mono">{t.photo} — {p.year}</span>}
+        </figure>
+      ))}
+    </div>
+
+    <!-- texto de cada período: conteúdo real no DOM (todos), só o ativo visível. Revelação por barras (reveal-text.ts, revealBlocks). -->
+    <div class="tl-infos">
+      {P.map((p, k) => (
+        <article class={`tl-p${k === 0 ? ' on' : ''}`} data-slide data-sample={p.sample ? '' : undefined}>
+          <h3 class="sr-only">{p.year}{p.expected ? ` (${t.expected})` : ''}</h3>
+          <p class="cap" data-reveal="blocks-manual">{p.c.caption}</p>
+          <p class="when mono">{p.c.when}</p>
+          <p class="txt" data-reveal="blocks-manual">{p.c.text}</p>
+        </article>
+      ))}
+    </div>
+
+    <!-- indicador de ano (ref.: linha fina + ano no meio). O número troca como odômetro; a linha mostra o progresso da linha do tempo. -->
+    <div class="tl-year">
+      <span class="tl-end mono" aria-hidden="true">{first}</span>
+      <span class="tl-line l" aria-hidden="true"><i></i></span>
+      <span class="tl-num" aria-hidden="true"><span class="tl-col">{P.map((p) => <span>{p.year}</span>)}</span><b class="tl-dot"></b></span>
+      <span class="tl-line r" aria-hidden="true"><i></i></span>
+      <span class="tl-end mono" aria-hidden="true">{last}</span>
+      <span class="sr-only tl-live" aria-live="polite" data-label={t.year}></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Paleta A, cor única: herda --bg/--fg/--mute do root (tom do Sobre, travado por html.tone-lock em career-t.ts). */
+  .career-t { position: relative; }
+  :global(html.in-career) { transition: none; }
+  :global(html.bg-fade) { transition: background-color .5s cubic-bezier(.65,0,.35,1); }
+  .stage-t { position: relative; height: 100svh; overflow: hidden; color: var(--fg); }
+
+  /* fundo: camadas com parallax lateral */
+  .tl-bg { position: absolute; inset: 0; z-index: 1; }
+  .tl-layer { position: absolute; inset: 0; will-change: transform; }
+  .tl-card, .tl-ghost { position: absolute; display: grid; place-items: center; border-radius: 3px; overflow: hidden; }
+  .tl-ghost { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+  .tl-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tl-card span { font-size: .58rem; letter-spacing: .06em; text-align: center; padding: .3rem; }
+  .tl-card.v0 { background: linear-gradient(color-mix(in srgb, var(--c-escuro) 32%, transparent), color-mix(in srgb, var(--c-escuro) 32%, transparent)), var(--c-principal); color: var(--c-lb); } /* véu de ESCURO 32% sobre o azul: texto AA */
+  .tl-card.v1 { background: var(--c-claro); color: var(--c-escuro); }
+  .tl-card.v2 { background: color-mix(in srgb, var(--fg) 16%, var(--bg)); color: var(--fg); }
+
+  /* imagem central (fixa no meio; troca por período) */
+  .tl-center { position: absolute; z-index: 3; left: 50%; top: clamp(4.5rem, 11svh, 7rem); height: min(42svh, 27vw); aspect-ratio: 4 / 5; transform: translateX(-50%); }
+  .tl-fig { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; overflow: hidden; border-radius: 3px; opacity: 0; will-change: transform, opacity;
+    background: linear-gradient(color-mix(in srgb, var(--c-escuro) 32%, transparent), color-mix(in srgb, var(--c-escuro) 32%, transparent)), var(--c-principal); color: var(--c-lb); }
+  .tl-fig:first-child { opacity: 1; }
+  .tl-fig img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .tl-fig:has(img) { background: none; } /* foto inteira (vertical ou horizontal), sem moldura */
+  .ph { font-size: .72rem; }
+
+  /* legenda + texto: todos no mesmo lugar (grid), só o ativo visível */
+  .tl-infos { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); width: min(44rem, 52vw);
+    top: calc(clamp(4.5rem, 11svh, 7rem) + min(42svh, 27vw) + clamp(.9rem, 2.4svh, 1.6rem)); display: grid; text-align: center; transition: opacity .3s ease; }
+  .tl-infos:global(.hid) { opacity: 0; }
+  .tl-p { grid-area: 1 / 1; display: grid; gap: .45rem; justify-items: center; align-content: start; opacity: 0; transition: opacity .35s ease; }
+  .tl-p.on { opacity: 1; }
+  .cap { font-weight: 500; font-size: clamp(.86rem, 1vw, 1rem); line-height: 1.3; }
+  .when { color: var(--mute); font-size: .68rem; }
+  .txt { margin-top: clamp(.6rem, 2.2svh, 1.4rem); font-size: clamp(1.05rem, 1.55vw, 1.55rem); line-height: 1.3; letter-spacing: -.01em; max-width: 36rem; text-wrap: balance;
+    color: color-mix(in srgb, var(--fg) 86%, var(--bg)); }
+
+  /* indicador de ano */
+  .tl-year { position: absolute; z-index: 4; left: 50%; bottom: clamp(1.2rem, 4svh, 2.4rem); transform: translateX(-50%); width: min(46rem, 60vw);
+    display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: .9rem; }
+  .tl-end { color: var(--mute); font-size: .66rem; }
+  .tl-line { position: relative; height: 1px; background: color-mix(in srgb, var(--fg) 25%, transparent); }
+  .tl-line i { position: absolute; inset: -0.5px 0; background: var(--fg); transform-origin: left; transform: scaleX(0); will-change: transform; }
+  .tl-num { position: relative; height: 1em; line-height: 1; overflow: hidden; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.7rem, 2.5vw, 2.5rem); padding-right: .5rem; }
+  .tl-col { display: grid; will-change: transform; }
+  .tl-col span { height: 1em; display: block; }
+  .tl-dot { position: absolute; right: 0; top: .1em; width: 5px; height: 5px; border-radius: 50%; background: var(--c-destaque); }
+</style>

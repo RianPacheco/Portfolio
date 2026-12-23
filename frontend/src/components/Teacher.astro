@@ -1,0 +1,63 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+import { teacherText } from '../data/professor';
+const { lang } = Astro.props as { lang: Lang };
+const t = teacherText[lang];
+// frase sobre a pintura (escolhida pelo Rian)
+const frase = lang === 'pt'
+  ? { texto: '“Professor: que te entusiasme fazer compreender aos alunos, em pouco tempo, o que a ti te custou horas de estudo chegar a ver com clareza.”', fonte: 'São Josemaria Escrivá, Sulco, ponto 229' }
+  : { texto: '“Teacher: you should be eager to help your pupils understand in a short time what it has cost you hours of study to see clearly.”', fonte: 'Saint Josemaría Escrivá, Furrow, point 229' };
+---
+<!-- Professor: seção no fundo do TEMA. Por ora só a faixa "Dev × Professor" (a seção será refeita quando a foto de aula chegar).
+     Textos e itens da versão anterior seguem em src/data/professor.ts. -->
+<section class="teach" id="professor" aria-label={t.title} data-sec>
+  <!-- "Dev × Professor": as palavras entram dos cantos e se juntam (scrub, sem pin; scripts/sections.ts [data-duo]). Texto em i18n/ui.ts (duo). -->
+  <div class="duo-wrap" data-duo-wrap>
+  <div class="duo-stage">
+  <p class="duo" data-duo aria-label={`${ui[lang].duo[0]} + ${ui[lang].duo[1]}`}>
+    <span class="duo-a" aria-hidden="true">{ui[lang].duo[0]}</span>
+    <span class="duo-x" aria-hidden="true">+</span>
+    <span class="duo-b" aria-hidden="true">{ui[lang].duo[1]}</span>
+  </p>
+  <figure class="duo-photo" data-duo-photo>
+    <img src="/professor/socrates.webp" srcset="/professor/socrates-1200.webp 1200w, /professor/socrates.webp 2560w" sizes="max(100vw, 150vh)" width="2560" height="1704" loading="lazy" decoding="async" alt={lang === 'pt' ? 'Pintura A Morte de Sócrates, de Jacques-Louis David' : 'Painting The Death of Socrates, by Jacques-Louis David'} />
+    <canvas aria-hidden="true"></canvas>
+    <figcaption class="duo-quote" data-duo-quote>
+      <blockquote><p>{frase.texto}</p></blockquote>
+      <cite>{frase.fonte}</cite>
+    </figcaption>
+  </figure>
+  </div>
+  </div>
+</section>
+
+<style>
+  /* "pin" por CSS (position: sticky): sem pin-spacer do ScrollTrigger (causava a faixa aparecer sobre a Carreira quando as medidas saíam de ordem).
+     A altura do wrapper = tempo de repouso (140svh) + a altura da faixa. */
+  .duo-wrap { --fs: clamp(3rem, 12.4vw, 230px); height: 560svh; margin: -3rem calc(-1 * var(--pad) - 1.6rem) -4rem calc(-1 * var(--pad)); }
+  .duo-stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+  .duo { display: flex; justify-content: center; align-items: baseline; gap: .2em; margin: 0; font-family: var(--font-display, inherit); font-weight: 700; font-size: var(--fs); line-height: 1; letter-spacing: -.032em; white-space: nowrap; }
+  .duo-photo { position: absolute; inset: 0; margin: 0; z-index: 2; pointer-events: none; }
+  .duo-photo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .duo-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 64% 45%; display: block; opacity: 0; } /* só fonte do canvas; visível em reduced-motion */
+  :global(html.reduced) .duo-photo img { opacity: 1; }
+  :global(html.reduced) .duo-photo canvas { display: none; }
+  :global(html.reduced) .duo-wrap { height: auto; }
+  :global(html.reduced) .duo-stage { position: static; height: auto; gap: 2rem; padding: 4rem 0; }
+  :global(html.reduced) .duo-photo { position: static; width: min(100%, 60rem); }
+  /* véu escuro só no rodapé da pintura, para a frase ter contraste nos dois temas */
+  .duo-quote { position: absolute; inset: auto 0 0 0; padding: 9rem var(--pad) clamp(2.5rem, 7vh, 5rem); background: linear-gradient(transparent, rgb(0 0 0 / .62) 40%, rgb(0 0 0 / .86)); color: #fff; text-align: center; }
+  .duo-quote blockquote { margin: 0 auto; max-width: 46rem; font-size: clamp(1.15rem, 2.4vw, 2rem); line-height: 1.35; text-wrap: balance; }
+  .duo-quote p { margin: 0; }
+  .duo-quote cite { display: block; margin-top: 1rem; font-style: normal; font-size: .9rem; opacity: .8; }
+  .duo span { display: inline-block; will-change: transform, opacity; }
+  /* estilo da referência: 1ª palavra pesada, 2ª estreita, "+" fino e inclinado */
+  .duo-a { color: var(--hl); font-weight: 800; } /* azul da paleta A: principal no claro, claro no escuro (nunca verde em texto grande) */
+  .duo-b { color: var(--fg); font-weight: 800; }
+  .duo-x { color: var(--c-destaque); font-weight: 500; font-size: .62em; transform-origin: 50% 55%; } /* verde só no detalhe */
+  @media (max-width: 700px) { .duo-quote { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); } .duo-wrap { --fs: clamp(3rem, 18.5vw, 9rem); margin-right: calc(-1 * var(--pad)); } .duo { flex-direction: column; align-items: center; gap: 0; } .duo-x { font-size: .4em; } }
+  .teach { position: relative; padding: clamp(3rem, 7vw, 5rem) calc(var(--pad) + 1.6rem) clamp(4rem, 8vw, 6rem) var(--pad); overflow: clip; }
+  @media (max-width: 760px) {
+    .teach { padding-right: var(--pad); }
+  }
+</style>

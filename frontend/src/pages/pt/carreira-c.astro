@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import CareerList from '../../components/CareerList.astro';
+import { careerText } from '../../data/carreira';
+const t = careerText.pt;
+---
+<Base lang="pt" path="/pt/carreira-c/" noindex>
+  <header class="bar">
+    <a href="/pt/#carreira" class="mono">← {t.back}</a>
+    <p class="mono note">Mockup da opção C (lista tipográfica)</p>
+    <button type="button" class="mono" id="theme">Tema</button>
+  </header>
+  <main><CareerList lang="pt" /></main>
+  <script>
+    import '../../scripts/career'; // já liga os cartões ([data-acc]) ao carregar; chamar initToggles() de novo duplicava o clique (abria e fechava)
+    const root = document.documentElement;
+    document.getElementById('theme')?.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch { /* sem storage */ }
+    });
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-row]')];
+    if (root.classList.contains('reduced') || !('IntersectionObserver' in window)) rows.forEach((r) => r.classList.add('in'));
+    else {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
+      rows.forEach((r) => io.observe(r));
+    }
+  </script>
+</Base>
+
+<style>
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem var(--pad); flex-wrap: wrap; }
+  .bar a, .bar button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .5rem; background: none; border: 0; cursor: pointer; }
+  .note { color: color-mix(in srgb, var(--fg) 72%, var(--bg)); text-transform: none; }
+</style>

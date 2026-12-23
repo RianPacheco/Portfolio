@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.dist-celular/
+.astro/
+.codegraph/
+.env*
+.claude/
+tools/.venv/
+frontend/tools/.venv/
+# material de trabalho local (originais, backups, capturas): nunca vai para o GitHub
+material/
+# fotos com alunos (menores) e imagens de terceiros: só entram com autorização do Rian
+frontend/public/carreira/
+frontend/public/sobre/
+frontend/public/trabalhos/
+frontend/tools/fotos_carreira.json
+.mcp.json
+frontend/tools/.bn64.npy

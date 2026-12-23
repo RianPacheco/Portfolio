@@ -1,0 +1,22 @@
+---
+import type { Lang } from '../i18n/ui';
+import CareerT from './CareerT.astro';
+import CareerV from './CareerV.astro';
+const { lang } = Astro.props as { lang: Lang };
+---
+<!-- Carreira: desktop largo = LINHA DO TEMPO fixada (pin) com ano que troca (CareerT, ref. Tracing Art/Getty);
+     celular, tablet estreito e reduced-motion = versão VERTICAL (CareerV). Só uma aparece por vez; o JS (scripts/career.ts) liga cada uma pelo mesmo critério. -->
+<section id="carreira" class="career-wrap">
+  <CareerT lang={lang} />
+  <CareerV lang={lang} />
+</section>
+
+<style>
+  :global(.career-t) { display: none; }
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    :global(.career-t) { display: block; }
+    :global(.career-v) { display: none; }
+  }
+  :global(html.reduced .career-t) { display: none !important; }
+  :global(html.reduced .career-v) { display: block !important; }
+</style>

@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+import PullRefresh from '../components/PullRefresh.astro';
+import { ui, type Lang } from '../i18n/ui';
+interface Props { lang: Lang; path?: string; noindex?: boolean }
+const { lang, path, noindex = false } = Astro.props;
+const t = ui[lang];
+const other: Lang = lang === 'pt' ? 'en' : 'pt';
+const canonical = new URL(path ?? `/${lang}/`, Astro.site);
+// hreflang só nas páginas que existem nos dois idiomas (home); páginas extras (mockups) não têm par
+const hasAlt = !path;
+---
+<!doctype html>
+<html lang={t.htmlLang} class="no-js" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <link rel="canonical" href={canonical} />
+    {hasAlt && <link rel="alternate" hreflang="pt-BR" href={new URL('/pt/', Astro.site)} />}
+    {hasAlt && <link rel="alternate" hreflang="en" href={new URL('/en/', Astro.site)} />}
+    {hasAlt && <link rel="alternate" hreflang="x-default" href={new URL('/pt/', Astro.site)} />}
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#f5f8ff" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="Rian Pacheco" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={t.title} />
+    <meta name="twitter:description" content={t.description} />
+    <meta property="og:locale" content={lang === 'pt' ? 'pt_BR' : 'en_US'} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.replace('no-js', 'js');
+        try { d.dataset.theme = localStorage.getItem('theme') || 'light'; } catch (e) {}
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // splash: toca em TODO carregamento/recarga. Pulos explícitos: troca de idioma (skipSplash, uso único),
+        // ?splash=0 (dev/QA; também evita repetir o splash a cada save do HMR) e prefers-reduced-motion.
+        var skip = /[?&]splash=0\b/.test(location.search); try { skip = skip || sessionStorage.getItem('skipSplash') === '1'; sessionStorage.removeItem('skipSplash'); } catch (e) {}
+        if (reduced) d.classList.add('reduced');
+        else if (!skip) d.classList.add('is-splash');
+        if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) d.classList.add('has-cursor');
+      })();
+    </script>
+    <script is:inline>
+      /* Vidro: refração SVG só em Chromium desktop, sem preferências de redução e fora de aparelho fraco; senão fica o vidro simples (blur + saturate). */
+      (function () {
+        var d = document.documentElement, m = function (q) { return matchMedia(q).matches; };
+        var chromium = !!(navigator.userAgentData && navigator.userAgentData.brands.some(function (b) { return b.brand === 'Chromium'; }));
+        var weak = (navigator.deviceMemory && navigator.deviceMemory < 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
+        if (chromium && !weak && !m('(prefers-reduced-motion: reduce)') && !m('(prefers-reduced-transparency: reduce)') && !/[?&]glass=flat/.test(location.search)) d.classList.add('glass-refract');
+      })();
+    </script>
+    <script type="application/ld+json" is:inline set:html={JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'Person', name: 'Rian Pacheco',
+      jobTitle: lang === 'pt' ? 'Engenheiro de Software e Professor de Tecnologia' : 'Software Engineer and Tech Teacher',
+      url: String(canonical), inLanguage: t.htmlLang,
+    })} />
+  </head>
+  <body data-lang={lang} data-other={other}>
+    <!-- Vidro (Liquid Glass, técnica do LiquidButton shadcn portada p/ HTML puro): filtro de refração usado por .glass em backdrop-filter (só Chromium; ligado via html.glass-refract). Definido uma única vez. -->
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+      <filter id="container-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.05 0.05" numOctaves="1" seed="1" result="turbulence" />
+        <feGaussianBlur in="turbulence" stdDeviation="2" result="blurredNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="blurredNoise" scale="18" xChannelSelector="R" yChannelSelector="B" result="displaced" />
+        <feGaussianBlur in="displaced" stdDeviation="2" result="finalBlur" />
+        <feComposite in="finalBlur" in2="finalBlur" operator="over" />
+      </filter>
+    </svg>
+    <PullRefresh lang={lang} />
+    <slot />
+  </body>
+</html>

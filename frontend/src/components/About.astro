@@ -1,0 +1,58 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang].about;
+// Pronto para trocar o vídeo: tamanho e nº de quadros vêm de public/figure/meta.json (gerado por `npm run figura`).
+import { readFileSync, readdirSync } from 'node:fs';
+let meta = { count: 17, w: 428, h: 1360, feetY: 0.976, feetX0: 0.17, feetX1: 0.85 };
+try { meta = JSON.parse(readFileSync('public/figure/meta.json', 'utf-8')); } catch {}
+// pílulas: fotos em public/sobre/p<1..3>-<n>.webp; entram depois da palavra de índice indicado
+const arquivos = readdirSync('public/sobre').filter((f) => /^p\d-.*\.webp$/.test(f)).sort();
+const pilulas = (lang === 'pt' ? [4, 12, 17] : [5, 12, 17]).map((apos, i) => ({ apos, fotos: arquivos.filter((f) => f.startsWith(`p${i + 1}-`)) }));
+---
+<!-- Sobre: segue o tema escolhido (sem data-invert, pedido do Rian 2026-12-21); a figura do Rian é uma SEQUÊNCIA DE QUADROS
+     controlada pela rolagem. A roupa (preta/branca) acompanha a cor do fundo. -->
+<section class="about" id="sobre">
+  <div class="stage">
+    <p class="statement" data-split data-reveal="blocks" data-scrub data-mark={lang === 'pt' ? 3 : 4} data-parallax="0.08">{t.statement}</p>
+    <template id="pilulas">{pilulas.map((p) => <span class="rw pill" aria-hidden="true" data-apos={p.apos}>{p.fotos.map((f, i) => <img src={`/sobre/${f}`} class={i === 0 ? 'on' : ''} alt="" width="660" height="276" decoding="async" />)}</span>)}</template>
+    <div class="fig" id="fig" data-frames={meta.count} data-w={meta.w} data-h={meta.h} data-feety={meta.feetY} data-feetx0={meta.feetX0} data-feetx1={meta.feetX1} data-path="/figure" data-parallax="-0.06">
+      <i class="shadow" aria-hidden="true"></i>
+      <canvas class="cv" aria-hidden="true"></canvas>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about { position: relative; height: 280svh; }
+  /* bloco centralizado (~60% da largura): coluna de leitura à esquerda (alinhada à esquerda, como o resto do site) e a figura ao lado */
+  .stage { position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, clamp(26rem, 38vw, 44rem)) auto;
+    justify-content: center; align-items: center; column-gap: clamp(3rem, 7vw, 8rem); padding: 4rem var(--pad); overflow: clip; }
+  .statement { font-size: clamp(1.8rem, 3.1vw, 3.1rem); line-height: 1.12; font-weight: 500; letter-spacing: -.03em; text-align: left; text-wrap: balance; }
+  /* revelação por palavra (opacity por script) e marca-texto nas últimas palavras (scaleX por script). Sem JS/reduced-motion: texto cheio e faixa pintada. */
+  :global(.statement .rw) { display: inline-block; }
+  :global(.statement .hl) { white-space: normal; }
+  :global(.statement .hlw) { position: relative; display: inline-block; padding: 0 .18em; margin: 0 -.06em; --p: 1; }
+  :global(.statement .hlb) { position: absolute; inset: .06em -.04em .02em; z-index: 0; background: #93e522; border-radius: .18em; transform-origin: left center; will-change: transform; }
+  :global(.statement .hlw .rw) { position: relative; z-index: 1; color: color-mix(in srgb, #06257f calc(var(--p) * 100%), var(--fg)); } /* texto passa de --fg a #06257f junto com a faixa (tema escuro: branco -> azul-escuro sobre o limão) */
+  :global(.statement .pill) { position: relative; display: inline-block; width: 2.2em; height: .92em; border-radius: 999px; overflow: hidden; vertical-align: -.08em; }
+  :global(.statement .pill img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.14); transition: opacity .6s ease, transform 2.8s ease-out; }
+  :global(.statement .pill img.on) { opacity: 1; transform: scale(1); }
+  .fig { position: relative; height: min(78svh, 760px); aspect-ratio: var(--ar, 5 / 6); will-change: transform, opacity; align-self: end; margin-bottom: 4svh; }
+  .cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* sombra no chão: elipse suave embaixo dos pés (posição vem do meta.json). Está dentro da figura, então some junto com o fade-out final.
+     Fundo claro: sombra escura; fundo escuro: poça de luz bem sutil (sombra não aparece sobre preto). Cores derivadas de --fg. */
+  .shadow { position: absolute; left: var(--fx, 50%); top: var(--fy, 97%); width: calc(var(--fw, 60%) * 1.05); aspect-ratio: 6 / 1;
+    transform: translate(-50%, -48%); pointer-events: none; border-radius: 50%; --sh: 26%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--fg) var(--sh), transparent) 0%,
+      color-mix(in srgb, var(--fg) calc(var(--sh) * .45), transparent) 55%, transparent 100%); filter: blur(3px); }
+  .fig[data-ink='light'] .shadow { --sh: 13%; }
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: start; justify-items: center; padding-top: 5rem; gap: 1rem; }
+    /* celular: fonte acompanha a largura (7vw ~ 26 px em 375) para nenhuma linha passar da coluna (antes estourava em 360) */
+    .statement { text-align: center; max-width: min(18ch, 100%); font-size: clamp(1.45rem, 7vw, 2.4rem); }
+    .fig { height: min(56svh, 520px); }
+  }
+  :global(html.reduced) .about { height: auto; }
+  :global(html.reduced) .stage { position: static; height: auto; min-height: 100svh; }
+</style>

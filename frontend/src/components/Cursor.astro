@@ -1,0 +1,19 @@
+<div class="cursor" id="cursor" aria-hidden="true"><span id="cursor-label"></span></div>
+<style>
+  .cursor { position: fixed; z-index: 200; left: 0; top: 0; width: 14px; height: 14px; margin: 0; /* centralização só por xPercent/yPercent do gsap (antes a margem somava e o ponto ficava 7 px fora do ponteiro) */ border-radius: 50%;
+    background: var(--accent); color: var(--bg); display: none; place-items: center; pointer-events: none; mix-blend-mode: normal;
+    font-family: var(--font-mono); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; will-change: transform;
+    /* anel duplo (claro + escuro): o ponto nunca some, mesmo quando --accent e --bg se cruzam durante a transição de tema/inversão (era a causa do "apagando" na rolagem rápida) */
+    box-shadow: 0 0 0 1.5px rgba(255,255,255,.92), 0 0 0 2.6px rgba(6,37,127,.55); }
+  /* sobre o cartão do rodapé (azul): verde de destaque */
+  .cursor.on-foot { --accent: #93e522; background-color: #93e522 !important; }
+  /* sobre cartões escuros (slides de Trabalhos): ponto claro (o gsap grava background inline, por isso !important) */
+  .cursor.on-dark { background-color: var(--c-lb) !important; }
+  :global(html.has-cursor) .cursor { display: grid; }
+  /* sobre botões/links: um pouco maior, na cor original (accent) mais clara e translúcida, sem inverter cores: o ícone/texto continuam legíveis */
+  .cursor.act { background-color: color-mix(in srgb, var(--accent) 60%, #fff) !important; opacity: .72; mix-blend-mode: normal; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent), 0 0 0 2.6px rgba(6,37,127,.45); }
+  .cursor.on-foot.act, .cursor.on-dark.act { background-color: color-mix(in srgb, #93e522 70%, #fff) !important; }
+  /* sobre as bandeiras: ponto pequeno com contorno, sem blend, cores originais */
+  .cursor.flag { mix-blend-mode: normal; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(6,37,127,.55); }
+  span { opacity: 0; white-space: nowrap; }
+</style>

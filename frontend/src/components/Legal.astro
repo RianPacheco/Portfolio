@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../i18n/ui';
+interface Props { lang: Lang; path: string; title: string; draft: string; back: string; sections: [string, string][] }
+const { lang, path, title, draft, back, sections } = Astro.props;
+---
+<Base lang={lang} path={path} noindex>
+  <header class="bar"><a href={`/${lang}/`} class="mono">← {back}</a></header>
+  <main class="legal">
+    <p class="draft mono">{draft}</p>
+    <h1>{title}</h1>
+    {sections.map(([h, p]) => <section><h2>{h}</h2><p>{p}</p></section>)}
+  </main>
+  <script is:inline>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch (e) {}</script>
+</Base>
+<style>
+  .bar { padding: 1rem var(--pad); }
+  .bar a { display: inline-flex; align-items: center; min-height: 44px; }
+  .legal { max-width: 46rem; margin: 0 auto; padding: 2rem var(--pad) 6rem; color: var(--fg); }
+  .draft { display: inline-block; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: 999px; text-transform: none; letter-spacing: .02em; }
+  h1 { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: clamp(2.4rem, 8vw, 4.5rem); margin: 1.2rem 0 2rem; line-height: 1; }
+  h2 { font-size: 1.15rem; margin: 1.8rem 0 .4rem; }
+  p { line-height: 1.65; }
+</style>

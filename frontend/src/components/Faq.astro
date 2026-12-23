@@ -1,0 +1,74 @@
+---
+import ScrollLine from './ScrollLine.astro';
+import { type Lang } from '../i18n/ui';
+import { rich } from '../i18n/rich';
+import { faqsFor, faqText } from '../data/faq';
+const { lang } = Astro.props as { lang: Lang };
+const t = faqText[lang];
+const items = faqsFor(lang);
+---
+<!-- FAQ: entre Trabalhos e Contato (tira as dúvidas logo antes do convite). Fundo do TEMA.
+     Acordeão: <button aria-expanded aria-controls> (Enter/Espaço nativos) + painel <div role="region">.
+     Altura animada por grid-template-rows 0fr -> 1fr (só CSS, sem medir no JS); reduced-motion = troca instantânea.
+     Sem JS: tudo aberto. Lógica em scripts/sections.ts ([data-faq-btn]). Dados em src/data/faq.ts. -->
+<section class="faq" id="faq" aria-labelledby="faq-title" data-sec>
+  <div class="faq-grid">
+    <h2 id="faq-title" class="faq-h" data-rv data-reveal="blocks" data-parallax="0.1" data-mblur="scroll reveal" set:html={rich(t.title)} />
+    <ol class="faq-list">
+      {items.map((f, i) => (
+        <li class="faq-item" data-rv>
+          <h3 class="faq-q">
+            <button type="button" class="faq-btn" id={`faq-b-${f.id}`} aria-expanded="false" aria-controls={`faq-p-${f.id}`} data-faq-btn data-cursor="+">
+              <span class="faq-n mono">{String(i + 1).padStart(2, '0')}</span>
+              <span class="faq-t">{f.q}</span>
+              <span class="faq-x" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-p" id={`faq-p-${f.id}`} role="region" aria-labelledby={`faq-b-${f.id}`}>
+            <div class="faq-in"><p>{f.a}{f.tbc && <b class="faq-tbc"> {t.tbc}</b>}</p></div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <p class="faq-mock mono">{t.mock}</p>
+  <ScrollLine />
+</section>
+
+<style>
+  .faq { position: relative; padding: var(--sec-y) calc(var(--pad) + 1.6rem) clamp(3rem, 7vw, 5rem) var(--pad); overflow: clip; }
+  .faq-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 2rem clamp(2rem, 6vw, 7rem); align-items: start; }
+  .faq-h { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: clamp(2.1rem, 4.5vw, 4.6rem); line-height: .95; position: sticky; top: 6rem; }
+  .faq { position: relative; isolation: isolate; overflow: clip; }
+  .faq-list { list-style: none; padding: 0; }
+  .faq-item { margin-top: .4rem; }
+  .faq-q { font: inherit; }
+  .faq-btn { all: unset; box-sizing: border-box; width: 100%; min-height: 56px; cursor: pointer; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 1.2rem; align-items: center; gap: 1rem; padding: 1.25rem 0; }
+  .faq-n { color: var(--mute); }
+  .faq-t { font-size: clamp(1.05rem, 1.6vw, 1.4rem); font-weight: 500; letter-spacing: -.015em; line-height: 1.3; transition: transform .4s cubic-bezier(.2,.9,.2,1); }
+  .faq-btn:hover .faq-t { transform: translateX(.4rem); }
+  .faq-x { position: relative; width: 14px; height: 14px; justify-self: end; transition: transform .4s cubic-bezier(.65,0,.35,1); }
+  .faq-x::before, .faq-x::after { content: ''; position: absolute; background: var(--fg); }
+  .faq-x::before { left: 0; right: 0; top: 6px; height: 2px; }
+  .faq-x::after { top: 0; bottom: 0; left: 6px; width: 2px; }
+  .faq-btn[aria-expanded='true'] .faq-x { transform: rotate(45deg); }
+  /* painel: aberto por padrão (sem JS); fechado só com JS. Altura por grid-template-rows (sem medir no JS). */
+  .faq-p { display: grid; grid-template-rows: 1fr; }
+  .faq-in { overflow: hidden; min-height: 0; }
+  .faq-in p { padding: 0 2.2rem 1.5rem calc(2.6rem + 1rem); color: var(--mute); line-height: 1.6; max-width: 44rem; }
+  .faq-tbc { font-weight: 500; font-style: italic; color: var(--fg); border-bottom: 1px dashed var(--fg); white-space: nowrap; }
+  :global(html.js) .faq-p { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .45s cubic-bezier(.65,0,.35,1), visibility 0s .45s; }
+  :global(html.js) .faq-p.is-open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .45s cubic-bezier(.65,0,.35,1), visibility 0s 0s; }
+  .faq-mock { display: none; /* UX: microtexto de rascunho escondido (reativar tirando esta linha) */ margin-top: 2rem; text-transform: none; letter-spacing: .02em; font-size: .68rem; color: var(--mute); }
+  @media (max-width: 900px) {
+    .faq-grid { grid-template-columns: 1fr; }
+    .faq-h { position: static; margin-bottom: 3.5rem; }
+  }
+  @media (max-width: 760px) {
+    .faq { padding-right: var(--pad); }
+    .faq-btn { grid-template-columns: 2rem minmax(0, 1fr) 1.2rem; gap: .8rem; }
+    .faq-in p { padding: 0 0 1.4rem calc(2rem + .8rem); }
+  }
+  @media (prefers-reduced-motion: reduce) { :global(html.js) .faq-p, :global(html.js) .faq-p.is-open { transition: none; } .faq-t, .faq-x { transition: none; } }
+  :global(html.reduced) .faq-p { transition: none !important; }
+</style>

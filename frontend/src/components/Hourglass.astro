@@ -1,0 +1,7 @@
+<!-- Régua de rolagem na borda direita: partículas caem e se acumulam embaixo conforme a página avança. -->
+<canvas class="hourglass" id="hourglass" aria-hidden="true"></canvas>
+<style>
+  .hourglass { position: fixed; z-index: 15; top: 0; right: 4px; width: 24px; height: 100vh; pointer-events: none; }
+  :global(html.reduced) .hourglass { display: none; }
+  @media (max-width: 700px) { .hourglass { display: none; } }
+</style>

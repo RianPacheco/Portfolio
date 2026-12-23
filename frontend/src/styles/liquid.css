@@ -1,0 +1,37 @@
+/* ===== Botões líquidos (scripts/liquid.ts; referência: Brain/08_Referencias/Liquid Copy.md) =====
+   data-liquid="copy"  : gota/dica sobe, onda de cor enche a pílula pela direita, ✓ + "Copiado", pílula encolhe, gotículas, volta.
+   data-liquid="press" : esmaga/estica (propriedade `scale`, não briga com o `transform` do hover) + onda curta do ponto do toque.
+   PC fraco: só transform/opacity/clip-path; nada de filtro SVG/blur. Camadas são criadas na interação e removidas no fim
+   (o DOM em repouso não muda). Verde = --c-destaque (troca junto com a paleta); texto/ícone no verde = --c-escuro. */
+[data-liquid] { isolation: isolate; -webkit-tap-highlight-color: transparent; }
+/* ícone de copiar (repouso) */
+.lq-ic { flex: none; width: 14px; height: 14px; margin-right: .5em; }
+
+/* camada recortada pela forma do botão */
+.lq-fx { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: -1; contain: layout paint; }
+.lq-fx-copy { z-index: 1; } /* o preenchimento do copiar cobre o texto original; o rótulo "Copiado" vem por cima */
+.lq-wave { position: absolute; border-radius: 50%; background: var(--c-destaque, #93e522); opacity: 0; transform: translate(-50%, -50%) scale(0); will-change: transform, opacity; }
+/* onda que entra pela direita: borda de ataque em meia-lua (cara de líquido), mais alta que a pílula */
+.lq-fill { position: absolute; top: -30%; bottom: -30%; left: 0; width: 160%; border-radius: 999px 0 0 999px; transform: translateX(110%); will-change: transform, opacity; }
+.lq-fill-a { background: color-mix(in srgb, var(--c-destaque, #93e522) 50%, transparent); }
+.lq-fill-b { background: var(--c-destaque, #93e522); }
+.lq-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--c-escuro, #06257f); opacity: 0; white-space: nowrap; }
+.lq-in { display: inline-flex; align-items: center; gap: .45em; font-weight: 600; }
+.lq-in svg { flex: none; width: 14px; height: 14px; }
+.lq-in path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+/* "go": enquanto a onda enche o link, o texto passa para o tom escuro (contraste sobre o verde); links de texto ganham canto suave */
+html [data-liquid="go"].lq-going, html [data-liquid="go"].lq-going * { color: var(--c-escuro, #03133a) !important; transition: color .35s; }
+[data-liquid="go"]:not(.glass) { position: relative; border-radius: .35em; }
+/* alvo de toque >= 44 px nos links de texto (os do rodapé têm 36 px de altura) sem mudar o layout */
+[data-liquid="go"]:not(.glass)::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+/* enquanto o verde cobre o vidro: sem backdrop-filter (o GPU fraco não recompõe o blur a cada quadro) */
+html [data-liquid].lq-solid { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* gota, dica e gotículas: fora do botão (sobem acima dele), numa camada fixa sem tamanho */
+.lq-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 85; pointer-events: none; }
+.lq-tag { position: absolute; left: 0; top: 0; padding: .5rem .85rem; border-radius: 999px; font: 500 .68rem/1 var(--font-mono, monospace); letter-spacing: .04em; white-space: nowrap;
+  box-shadow: 0 0 0 1px rgb(127 127 127 / .3), 0 8px 20px -8px rgb(0 0 0 / .45); opacity: 0; will-change: transform, opacity; }
+.lq-neck { position: absolute; left: 0; top: 0; width: 12px; height: 24px; border-radius: 6px; opacity: 0; will-change: transform, opacity; }
+.lq-drop { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c-destaque, #93e522); opacity: 0; will-change: transform, opacity; }
+
+@media (forced-colors: active) { .lq-fx, .lq-layer { display: none; } }

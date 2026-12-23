@@ -1,0 +1,9 @@
+---
+interface Props { code: 'pt' | 'en' }
+const { code } = Astro.props;
+---
+{code === 'pt' ? (
+  <svg viewBox="0 0 22 16" width="26" height="26" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="22" height="16" rx="2.5" fill="#1f9d4f"/><path d="M11 2.2 20 8l-9 5.8L2 8z" fill="#f5cf2e"/><circle cx="11" cy="8" r="3.2" fill="#243c8f"/></svg>
+) : (
+  <svg viewBox="0 0 22 16" width="26" height="26" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="22" height="16" rx="2.5" fill="#fff"/><g fill="#c8344a"><rect y="0" width="22" height="2.3"/><rect y="4.6" width="22" height="2.3"/><rect y="9.2" width="22" height="2.3"/><rect y="13.7" width="22" height="2.3"/></g><rect width="10" height="9.2" rx="1.5" fill="#2b3a7a"/></svg>
+)}

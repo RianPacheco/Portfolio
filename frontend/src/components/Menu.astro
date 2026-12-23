@@ -1,0 +1,37 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang];
+const items = [['#sobre', t.nav.about], ['#carreira', t.nav.career], ['#professor', t.nav.teacher], ['#trabalhos', t.nav.work], ['#faq', t.nav.faq], ['#contato', t.nav.contact]];
+---
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label={t.menu} hidden>
+  <nav aria-label={t.navLabel}>
+    <ul>
+      {items.map(([href, label], i) => (
+        <li><a href={href} data-menu-link data-cursor="→"><span class="n mono">0{i + 1}</span><span class="l"><span class="inner">{label}</span></span></a></li>
+      ))}
+    </ul>
+  </nav>
+  <p class="foot mono">Rian Pacheco · 2026</p>
+</div>
+
+<style>
+  .menu { position: fixed; inset: 0; z-index: 25; background: var(--ink); color: var(--paper); display: grid; align-content: center;
+    padding: 5rem var(--pad) 7rem; clip-path: inset(0 0 100% 0); }
+  .menu[hidden] { display: none; }
+  ul { list-style: none; padding: 0; display: grid; gap: .2rem; }
+  a { display: flex; align-items: baseline; gap: 1.2rem; width: max-content; }
+  .n { opacity: .5; width: 2rem; }
+  .l { display: block; overflow: hidden; padding-bottom: .05em; }
+  .inner { display: inline-block; font-family: var(--font-display); font-weight: 700; font-size: clamp(2.2rem, min(10vw, 10vh), 8rem); line-height: 1; text-transform: uppercase; transition: transform .35s, color .35s; }
+  a:hover .inner { transform: translateX(1.2rem); color: var(--c-claro); }
+  .menu { --fg: var(--c-lb); --bg: var(--c-escuro); --focus: var(--c-destaque); }
+  .foot { position: absolute; left: var(--pad); bottom: 1.6rem; opacity: .65; }
+  /* telas baixas (celular na horizontal): lista menor e controles ao lado, para nada sobrepor */
+  @media (max-height: 520px) {
+    .menu { padding: 3.4rem var(--pad) 1rem; }
+    .inner { font-size: clamp(1.4rem, 8vh, 3rem); }
+    ul { gap: 0; }
+      .foot { bottom: 1.6rem; }
+  }
+</style>

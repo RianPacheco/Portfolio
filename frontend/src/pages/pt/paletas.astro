@@ -1,0 +1,142 @@
+---
+// PÁGINA DE COMPARAÇÃO DE PALETAS (só desenvolvimento): /pt/paletas/
+// Cada seção real do site fica sob um wrapper .pal com UMA paleta (A, N1, N2, N3, N4, depois N1, N2, N3).
+// N1..N4 = novo PRINCIPAL #0047F7. N3 usa o laranja como SEGUNDO destaque (--c-d2): contorno do botão primário do Hero e régua das seções (nunca sobre o PRINCIPAL).
+// ?pal=a|n1|n2|n3|n4 força a mesma paleta em todas as seções (uma "folha" por paleta).
+// No build final vira um redirecionamento para /pt/ (e é noindex). Não altera nenhuma página de produção.
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Menu from '../../components/Menu.astro';
+import Cursor from '../../components/Cursor.astro';
+import Dock from '../../components/Dock.astro';
+import Hourglass from '../../components/Hourglass.astro';
+import Hero from '../../components/Hero.astro';
+import About from '../../components/About.astro';
+import Career from '../../components/Career.astro';
+import Teacher from '../../components/Teacher.astro';
+import Work from '../../components/Work.astro';
+import Faq from '../../components/Faq.astro';
+import Contact from '../../components/Contact.astro';
+import Footer from '../../components/Footer.astro';
+if (import.meta.env.PROD) return Astro.redirect('/pt/');
+const lang = 'pt' as const;
+---
+<Base lang={lang} path="/pt/paletas/" noindex>
+  <Header lang={lang} />
+  <Menu lang={lang} />
+  <Dock lang={lang} />
+  <Hourglass />
+  <Cursor />
+  <main>
+    <div class="pal" data-palette="a" data-role="norm" data-name="Hero"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><Hero lang={lang} /></div>
+    <div class="pal" data-palette="n1" data-role="inv" data-name="Sobre"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><About lang={lang} /></div>
+    <div class="pal" data-palette="n2" data-role="norm" data-name="Carreira" data-probe=".career-h"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><Career lang={lang} /></div>
+    <div class="pal" data-palette="n3" data-role="norm" data-name="Professor"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><Teacher lang={lang} /></div>
+    <div class="pal" data-palette="n4" data-role="pri" data-name="Trabalhos"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><Work lang={lang} /></div>
+    <div class="pal" data-palette="n1" data-role="norm" data-name="FAQ"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><Faq lang={lang} /></div>
+    <div class="pal" data-palette="n2" data-role="norm" data-name="Contato"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><Contact lang={lang} /></div>
+  </main>
+  <div class="pal" data-palette="n3" data-role="pri" data-name="Rodapé" data-probe=".foot"><div class="pal-lbl-w"><p class="pal-lbl"></p></div><Footer lang={lang} /></div>
+
+  <nav class="pal-sw glass" aria-label="Paletas (dev)">
+    <a href="?">misto</a><a href="?pal=a">A</a><a href="?pal=n1">N1</a><a href="?pal=n2">N2</a><a href="?pal=n3">N3</a><a href="?pal=n4">N4</a>
+  </nav>
+
+  <script is:inline>
+    /* ?pal=x força a paleta em todas as seções (roda antes dos módulos) */
+    (function () {
+      var p = new URLSearchParams(location.search).get('pal');
+      if (p && /^(a|n1|n2|n3|n4|b|d|f|atual)$/.test(p)) document.querySelectorAll('.pal').forEach(function (w) { w.setAttribute('data-palette', p); });
+    })();
+  </script>
+  <script>
+    import '../../scripts/main';
+    import '../../scripts/sections'; // depois do main: gatilhos nascem após o pin da Carreira
+    import '../../scripts/paletas-dev';
+  </script>
+</Base>
+
+<style is:global>
+  /* ===== papéis de cor: PRINCIPAL / DESTAQUE / CLARO / ESCURO por paleta ===== */
+  .pal[data-palette='a']     { --c-principal: #173c99; --c-destaque: #93e522; --c-claro: #96aade; --c-escuro: #03133a; }
+  .pal[data-palette='b']     { --c-principal: #173c99; --c-destaque: #e52422; --c-claro: #96aade; --c-escuro: #03133a; }
+  .pal[data-palette='d']     { --c-principal: #562699; --c-destaque: #39e54f; --c-claro: #b99ede; --c-escuro: #1d093a; }
+  .pal[data-palette='f']     { --c-principal: #2121a6; --c-destaque: #f26930; --c-claro: #a3a3eb; --c-escuro: #06063f; }
+  .pal[data-palette='n1']    { --c-principal: #2a66ff; --c-destaque: #93e522; --c-claro: #a9c2ff; --c-escuro: #06257f; } /* N1 ESCOLHIDA (2026-12-19) = produção */
+  .pal[data-palette='n2']    { --c-principal: #0047f7; --c-destaque: #fa4802; --c-claro: #9ebaff; --c-escuro: #001b5e; }
+  .pal[data-palette='n3']    { --c-principal: #0047f7; --c-destaque: #93e522; --c-d2: #fa4802; --c-claro: #9ebaff; --c-escuro: #001b5e; }
+  .pal[data-palette='n4']    { --c-principal: #0047f7; --c-destaque: #f70100; --c-claro: #9ebaff; --c-escuro: #001b5e; }
+  .pal[data-palette='atual'] { --c-principal: #1c2130; --c-destaque: #ff5a36; --c-claro: #ebebeb; --c-escuro: #1c2130; }
+  /* derivados: fundo claro = CLARO misturado com branco (12% de claro); texto de acento sobre claro = destaque escurecido (30% destaque + escuro) */
+  .pal { --c-d2: var(--c-destaque); }
+  .pal { --c-lb: color-mix(in srgb, var(--c-claro) 12%, #fff); --c-acct: color-mix(in srgb, var(--c-destaque) 30%, var(--c-escuro)); }
+  .pal[data-palette='atual'] { --c-lb: #ebebeb; --c-acct: #a44334; }
+  .pal { background: var(--bg); color: var(--fg); }
+  /* dev: troca de cor do root sem a transição de 0,9s (a cor da seção já é a do wrapper; evita recalcular a página inteira a cada quadro) */
+  html { transition: none !important; }
+
+  /* tom CLARO (norm no tema claro, inv no tema escuro) */
+  html[data-theme='light'] .pal:not([data-role='inv']):not([data-role='pri']), html[data-theme='dark'] .pal[data-role='inv'] {
+    --bg: var(--c-lb); --fg: var(--c-escuro); --mute: color-mix(in srgb, var(--c-escuro) 80%, var(--c-lb)); --line: color-mix(in srgb, var(--c-escuro) 22%, transparent);
+    --accent: var(--c-acct); --focus: var(--c-acct); --dec: var(--c-principal);
+    --btn-bg: var(--c-principal); --btn-fg: var(--c-lb); --btn-hbg: var(--c-escuro); --btn-hfg: var(--c-lb); }
+  /* tom ESCURO (inv no tema claro, norm no tema escuro) */
+  html[data-theme='dark'] .pal:not([data-role='inv']):not([data-role='pri']), html[data-theme='light'] .pal[data-role='inv'] {
+    --bg: var(--c-escuro); --fg: var(--c-lb); --mute: color-mix(in srgb, var(--c-lb) 78%, var(--c-escuro)); --line: color-mix(in srgb, var(--c-lb) 22%, transparent);
+    --accent: var(--c-destaque); --focus: var(--c-destaque); --dec: var(--c-destaque);
+    --btn-bg: var(--c-lb); --btn-fg: var(--c-escuro); --btn-hbg: var(--c-principal); --btn-hfg: var(--c-lb); }
+  /* tom PRINCIPAL (terceira superfície, igual nos dois temas) */
+  html[data-theme] .pal[data-role='pri'] {
+    --bg: var(--c-principal); --fg: var(--c-lb); --mute: color-mix(in srgb, var(--c-lb) 92%, var(--c-principal)); --line: color-mix(in srgb, var(--c-lb) 28%, transparent);
+    --accent: var(--c-destaque); --focus: var(--c-lb); --dec: var(--c-destaque);
+    --btn-bg: var(--c-lb); --btn-fg: var(--c-principal); --btn-hbg: var(--c-escuro); --btn-hfg: var(--c-lb); }
+
+  /* ===== Carreira: cenas alternam CLARO/ESCURO (norm) e PRINCIPAL (a cena "inv", inclusive a abertura) ===== */
+  html[data-theme='light'] .pal[data-palette] .career-h { --n-bg: var(--c-lb); --n-fg: var(--c-escuro); --n-mute: color-mix(in srgb, var(--c-escuro) 80%, var(--c-lb));
+    --i-bg: var(--c-principal); --i-fg: var(--c-lb); --i-mute: color-mix(in srgb, var(--c-lb) 92%, var(--c-principal)); }
+  html[data-theme='dark'] .pal[data-palette] .career-h { --n-bg: var(--c-escuro); --n-fg: var(--c-lb); --n-mute: color-mix(in srgb, var(--c-lb) 78%, var(--c-escuro));
+    --i-bg: var(--c-principal); --i-fg: var(--c-lb); --i-mute: color-mix(in srgb, var(--c-lb) 92%, var(--c-principal)); }
+  .pal[data-palette] .career-h [data-tone='inv'] { --accent: var(--c-destaque); }
+  html[data-theme='light'] .pal[data-palette] .career-h [data-tone='norm'] { --accent: var(--c-acct); }
+  html[data-theme='dark'] .pal[data-palette] .career-h [data-tone='norm'] { --accent: var(--c-destaque); }
+  /* cabeçalho/ampulheta (root) sobre a cena principal: texto claro nos dois temas */
+  html.pal-career.pal-career.invert[data-theme] { --fg: #f4f6fb; --mute: #d6dbea; --line: #f4f6fb33; --focus: #f4f6fb; }
+
+  /* ===== Rodapé: painel PRINCIPAL (substitui as cores fixas por tema) ===== */
+  html[data-theme] .pal[data-palette] .foot { --bg: var(--c-principal); --fg: var(--c-lb); --mute: color-mix(in srgb, var(--c-lb) 92%, var(--c-principal));
+    --line: color-mix(in srgb, var(--c-lb) 28%, transparent); --focus: var(--c-lb); }
+  html .pal .foot .wm span { background: radial-gradient(circle, var(--c-destaque) 1.25px, transparent 1.7px) 0 0 / 6px 6px; -webkit-background-clip: text; background-clip: text; }
+
+  html .pal:is([data-palette='b'], [data-palette='f'], [data-palette='n2'], [data-palette='n4']) .foot .wm span { background-image: radial-gradient(circle, var(--c-lb) 1.25px, transparent 1.7px); } /* destaque sobre principal < 4,5:1 */
+  /* ===== "sal": destaque em elementos grandes/decorativos (não em texto corrido) ===== */
+  html .pal .hero .btn.glass.glass { background: var(--btn-bg); color: var(--btn-fg); box-shadow: 0 0 0 2px var(--c-d2), 0 8px 22px -10px rgb(0 0 0 / .4); }
+  html .pal .hero .btn.glass.glass:is(:hover, :focus-visible) { background: var(--btn-hbg); color: var(--btn-hfg); }
+  html .pal .hero .rule-line, html .pal .sh .sh-line { background: var(--dec); opacity: 1; height: 2px; }
+  html .pal .sh .sh-n { background: var(--c-destaque); color: var(--c-escuro); padding: .08rem .5rem; border-radius: 99px; }
+  html .pal .contact .status i { background: var(--c-destaque); box-shadow: 0 0 0 2px var(--fg); }
+  html .pal .work h2 { color: var(--c-destaque); }
+  html .pal:is([data-palette='b'], [data-palette='f'], [data-palette='n2'], [data-palette='n4']) .work h2 { color: var(--fg); } /* destaque sobre principal só dá 2,2:1 (B) e 3,7:1 (F): título volta ao claro */
+  html .pal .contact .big .ln:nth-child(2) .in { color: var(--dec); }
+  /* sublinhado ondulado ({{w:}}): em produção o traço é #93e522 fixo (rich.ts); aqui segue o destaque da paleta */
+  html .pal .wavy > svg path { stroke: var(--c-destaque); }
+  /* N2/N4: laranja e vermelho sobre PRINCIPAL dão 1,9 e 1,5:1 (decorativo, mas some): sublinhado claro nas seções PRINCIPAL */
+  html .pal:is([data-palette='n2'], [data-palette='n4'])[data-role='pri'] .wavy > svg path { stroke: var(--c-lb); }
+  /* N3: laranja = 2º destaque, só em 2 usos (documentados): contorno do botão primário do Hero e sublinhado ondulado (fora das seções PRINCIPAL, onde o limão assume) */
+  html .pal[data-palette='n3']:not([data-role='pri']) .wavy > svg path { stroke: var(--c-d2); }
+
+  /* ===== etiqueta fixa de cada seção (sticky) ===== */
+  .pal-lbl-w { position: sticky; top: .6rem; height: 6.4rem; margin-bottom: -6.4rem; z-index: 60; pointer-events: none; overflow: hidden; }
+  .pal-lbl { margin: 0 auto; width: max-content; max-width: min(48rem, calc(100vw - 2 * var(--pad) - 14rem));
+    display: grid; gap: .3rem; padding: .5rem .7rem; border-radius: .6rem; background: rgb(8 10 20 / .9); color: #fff; font: 500 .64rem/1.35 var(--font-mono); letter-spacing: .02em; text-transform: none; }
+  .pal-lbl b { font-weight: 600; font-size: .72rem; }
+  .pal-lbl .sw { display: inline-flex; gap: 3px; margin-right: .45rem; vertical-align: -2px; }
+  .pal-lbl .sw i { width: 12px; height: 12px; border-radius: 3px; outline: 1px solid #ffffff66; }
+  .pal-lbl .ok { color: #7dffa0; } .pal-lbl .mid { color: #ffe27a; } .pal-lbl .no { color: #ff9a90; }
+  .pal-lbl .r { white-space: nowrap; margin-right: .6rem; display: inline-block; }
+  @media (max-width: 900px) { .pal-lbl-w { top: 3.8rem; height: 7.5rem; margin-bottom: -7.5rem; } .pal-lbl { margin: 0 0 0 var(--pad); max-width: calc(100vw - 2 * var(--pad) - 4rem); font-size: .56rem; padding: .4rem .5rem; } .pal-lbl b { font-size: .62rem; } }
+
+  /* seletor flutuante (dev) */
+  .pal-sw { position: fixed; z-index: 70; left: 1rem; bottom: 1rem; display: flex; gap: .15rem; padding: .3rem; border-radius: 99px; font: 500 .72rem var(--font-mono); }
+  .pal-sw a { padding: .5rem .7rem; border-radius: 99px; min-height: 44px; display: inline-flex; align-items: center; }
+  .pal-sw a:hover { background: color-mix(in srgb, var(--fg) 14%, transparent); }
+</style>

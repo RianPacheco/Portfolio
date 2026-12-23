@@ -1,0 +1,119 @@
+---
+import { type Lang } from '../i18n/ui';
+import { worksFor, workText } from '../data/trabalhos';
+import fs from 'node:fs';
+import path from 'node:path';
+const { lang } = Astro.props as { lang: Lang };
+const t = workText[lang];
+const L = lang === 'pt'
+  ? { type: 'Tipo', role: 'Papel', stack: 'Stack', result: 'Resultado', open: 'Ver projeto', soon: 'Em breve', tbc: 'a confirmar', now: 'atual' }
+  : { type: 'Type', role: 'Role', stack: 'Stack', result: 'Result', open: 'View project', soon: 'Soon', tbc: 'to be confirmed', now: 'current' };
+// imagem de cada trabalho: public/trabalhos/<id>.webp (ou .jpg/.png). Sem arquivo = quadro colorido provisório.
+const foto = (id: string) => ['webp', 'jpg', 'png'].map((e) => `trabalhos/${id}.${e}`).find((r) => fs.existsSync(path.join(process.cwd(), 'public', r)));
+const items = worksFor(lang).map((w) => ({ ...w, src: foto(w.id) }));
+---
+<!-- Trabalhos (ref.: template Zuppo "pricing"): cartões em forma de PASTA, cada um com a aba do nome no topo.
+     Só CSS (position: sticky): todos grudam na mesma altura; o seguinte sobe e cobre o anterior, e as abas (uma por posição
+     horizontal) ficam alinhadas no alto. Celular/reduced-motion: mesmo empilhamento, sem folga de rolagem. -->
+<section class="work" id="trabalhos" aria-labelledby="work-title" data-sec style={`--n:${items.length}`}>
+  <h2 id="work-title">{t.title}<span aria-hidden="true">.</span></h2>
+  <ol>
+    {items.map((w, i) => (
+      <li class={`folder f${i % 4}`} style={`--i:${i}`}>
+        <i class="tab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><b>{w.name}</b></i>
+        <article class="card" aria-label={w.name}>
+          <svg class="clip" viewBox="0 0 24 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12v24a6 6 0 0 1-12 0V10a8 8 0 0 1 16 0v24a4 4 0 0 1-8 0V14"/></svg>
+          <div class="txt">
+            <header class="top">
+              <span class="mono num">{String(i + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}</span>
+              <span class="mono tag"><i aria-hidden="true"></i>{w.kind}</span>
+            </header>
+            <h3>{w.name}</h3>
+            <div class="big">
+              <small class="mono">{w.year}{w.now ? ` · ${L.now}` : ''}</small>
+              <p class="metric">{w.metric}<span>{w.metricLabel}</span></p>
+            </div>
+            <p class="res">{w.result}</p>
+            <ul class="chips">
+              <li><b class="mono">{L.role}</b>{w.role}</li>
+              {(w.stack.length ? w.stack : [L.tbc]).map((x) => <li>{x}</li>)}
+            </ul>
+            {w.link
+              ? <a class="cta" href={w.link} target="_blank" rel="noopener" data-cursor=" "><span>{L.open}</span><i aria-hidden="true">→</i></a>
+              : <span class="cta off" aria-disabled="true"><span>{L.soon}</span><i aria-hidden="true">→</i></span>}
+          </div>
+          <div class="pane shot">
+            {w.src ? <img src={`/${w.src}`} alt={`${t.shot}: ${w.name}`} loading="lazy" decoding="async" /> : <span aria-hidden="true">{w.name}</span>}
+          </div>
+        </article>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .work { --top: clamp(4.5rem, 9svh, 6.5rem); --tabw: clamp(7rem, 16vw, 15rem); position: relative; padding: var(--sec-y) var(--pad) clamp(2rem, 5vw, 4rem); }
+  h2 { font-family: var(--font-display); font-weight: 800; font-size: clamp(3.6rem, 12vw, 13rem); line-height: .9; letter-spacing: -.04em; color: var(--fg); margin-bottom: clamp(2rem, 5vw, 4rem); }
+  h2 span { color: var(--hl); }
+  /* flex (não margin): a margem entra na área que o sticky precisa caber e soltava as pastas antigas quando a última chegava */
+  ol { --gap: 62svh; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  ol::after { content: ''; flex: none; height: 1px; margin-top: calc(50svh - var(--gap)); } /* folga final: a última pasta fica fixa com todas as abas no alto */
+
+  /* cada pasta gruda na mesma altura; a folga embaixo (margin) é a rolagem em que a próxima sobe e cobre */
+  .folder { --c: var(--c-escuro); --ink: #f5f8ff; width: min(80rem, 88vw); margin-inline: auto; position: sticky; top: calc(var(--top) + 2.4rem); height: min(34rem, calc(100svh - var(--top) - 4.4rem)); min-height: 27rem; color: var(--ink); }
+  .f0 { --c: var(--c-escuro); --ink: #f5f8ff; }
+  .f1 { --c: var(--c-principal); --ink: #fff; }
+  .f2 { --c: var(--c-destaque); --ink: var(--c-escuro); }
+  .f3 { --c: var(--c-claro); --ink: var(--c-escuro); }
+
+  /* aba: trapézio no topo, uma posição horizontal por pasta (nunca se cobrem) */
+  .tab { position: absolute; z-index: 2; bottom: 100%; left: calc(var(--i) * (var(--tabw) + .5rem) + 1.2rem); font-style: normal; width: var(--tabw); height: 2.4rem; background: var(--c); color: var(--ink);
+    clip-path: polygon(0 100%, 9% 12%, 13% 0, 87% 0, 91% 12%, 100% 100%); display: flex; justify-content: center; align-items: center; gap: .4rem; padding-top: .15rem; }
+  .tab svg { width: .95rem; height: .95rem; flex: none; }
+  .tab b { font-family: var(--font-display); font-weight: 700; font-size: clamp(.78rem, 1.1vw, 1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 84%; }
+  .card { position: relative; height: 100%; background: var(--c); border-radius: 1.1rem; display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(1rem, 3vw, 2.4rem); padding: clamp(1.1rem, 2.4vw, 2rem); box-shadow: 0 -14px 40px -20px rgb(6 37 127 / .55); }
+  .clip { position: absolute; z-index: 3; top: -.9rem; right: 2.2rem; width: 1.5rem; height: 3rem; color: var(--ink); opacity: .9; transform: rotate(8deg); }
+  .txt { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(.6rem, 1.4vw, 1rem); min-height: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; font-size: .75rem; }
+  .num { opacity: .7; }
+  .tag { display: inline-flex; align-items: center; gap: .5rem; text-align: right; }
+  .tag i { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; flex: none; }
+  h3 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.4rem, 2.5vw, 2.3rem); line-height: 1; letter-spacing: -.02em; }
+  .big small { display: block; opacity: .75; margin-bottom: .2rem; }
+  .metric { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 6.6vw, 6.2rem); line-height: .9; letter-spacing: -.04em; }
+  .metric span { font-weight: 500; font-size: clamp(.85rem, 1.15vw, 1.1rem); letter-spacing: 0; margin-left: .6rem; opacity: .8; }
+  .res { font-size: clamp(.88rem, 1.1vw, 1.05rem); line-height: 1.45; max-width: 40ch; }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+  .chips li { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem; border-radius: 999px; font-size: .8rem; font-weight: 500; background: color-mix(in srgb, var(--ink) 13%, var(--c)); }
+  .chips b { font-size: .65rem; opacity: .65; text-transform: uppercase; letter-spacing: .08em; font-weight: 400; }
+  .cta { margin-top: auto; display: inline-flex; align-items: stretch; border-radius: 999px; background: #f5f8ff; color: var(--c-escuro); font-weight: 600; font-size: .95rem; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 80%, transparent); overflow: hidden; }
+  .cta span { padding: .75rem 1.4rem; }
+  .cta i { display: grid; place-items: center; padding: 0 1.1rem; background: var(--c-escuro); color: #f5f8ff; font-style: normal; transition: transform .3s; }
+  .cta:hover i { transform: translateX(.2rem); }
+  .cta.off { opacity: .7; cursor: default; }
+  .pane { border-radius: .8rem; background: color-mix(in srgb, var(--ink) 11%, var(--c)); overflow: hidden; }
+  .shot { position: relative; display: grid; place-items: center; text-align: center; min-height: 0; }
+  .shot span { padding: 1rem; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.2rem, 2.2vw, 2rem); opacity: .55; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  @media (max-width: 820px) {
+    .work { --tabw: 4.6rem; --top: 4.2rem; }
+    ol { --gap: 55svh; }
+    .folder { width: 92vw; top: calc(var(--top) + 2rem); height: calc(100svh - var(--top) - 6.5rem); min-height: 0; }
+    .tab { height: 2rem; left: calc(var(--i) * (var(--tabw) + .25rem) + .5rem); }
+    .tab b { font-size: .66rem; } .tab svg { display: none; }
+    .card { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 1rem; gap: .7rem; }
+    .clip { right: 1.2rem; }
+    .txt { gap: .5rem; }
+    .metric { font-size: clamp(2.4rem, 13vw, 3.6rem); }
+    .res { font-size: .82rem; }
+    .chips li { font-size: .72rem; padding: .22rem .6rem; }
+    .cta { margin-top: .2rem; font-size: .85rem; } .cta span { padding: .55rem 1.1rem; }
+    .shot { min-height: 7rem; }
+    .tag { display: none; }
+  }
+  /* sem animação: pastas empilhadas normais, sem grudar */
+  :global(html.reduced) ol { --gap: 3rem; display: block; } :global(html.reduced) ol::after { display: none; }
+  :global(html.reduced) .folder { position: relative; top: auto; margin-bottom: 3rem; height: auto; }
+  :global(html.reduced) .card { height: auto; }
+</style>

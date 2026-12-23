@@ -1,0 +1,83 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+import { rich } from '../i18n/rich';
+import { contactText, channelsFor } from '../data/contato';
+const { lang } = Astro.props as { lang: Lang };
+const t = contactText[lang];
+const items = channelsFor(lang);
+---
+<!-- Contato: volta ao fundo do TEMA depois de Trabalhos (invertido), chamada grande (Bolster) + canais em lista.
+     O rodapé (Footer.astro) vem logo depois, fora do <main>, como um painel invertido que fecha a página.
+     Canal sem dado = "(a confirmar)" e sem link. Dados em src/data/contato.ts. -->
+<!-- EFEITO "rodapé cobre o Contato": .cover é mais alto que o Contato (espaço final = altura do rodapé, medida em sections.ts),
+     o Contato fica sticky (fim dele no fim da tela) e o rodapé sobe por cima com margem negativa. Sem JS/reduced: fluxo normal. -->
+<div class="cover" data-cover>
+<section class="contact" id="contato" aria-labelledby="contact-title" data-sec>
+  <div class="inner">
+    <h2 id="contact-title" class="big" data-reveal="blocks" data-parallax="0.1" data-mblur="scroll reveal-y">
+      {t.title.map((l) => <span class="ln"><span class="in" set:html={rich(l)} /></span>)}
+      <span class="sample mono">({t.sample})</span>
+    </h2>
+
+    <ul class="ch">
+      {items.map((c) => (
+        <li class="c" data-rv>
+          <span class="lbl mono">{c.label}</span>
+          {c.href
+            ? <a class="val" href={c.href} target="_blank" rel="noopener noreferrer" data-cursor="↗" data-liquid="go">{c.value} <span aria-hidden="true">↗</span></a>
+            : c.value ? <span class="val">{c.value}</span> : <span class="val off">{t.tbc}</span>}
+          {c.copy && c.value
+            ? <span class="acts"><button type="button" class="cp glass mono" data-mblur="glass" data-copy={c.value} data-liquid="copy" data-lq-done={ui[lang].liquid.done}><svg class="lq-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>{t.copy}</button><a class="cp glass mono" data-mblur="glass" href={`mailto:${c.value}`} data-liquid="go">{t.send}</a></span>
+            : <span aria-hidden="true"></span>}
+        </li>
+      ))}
+    </ul>
+
+    <p class="status mono"><i aria-hidden="true"></i>{t.status}: <b class="tbc">{t.tbc}</b></p>
+    <p class="mock mono">{t.mock}</p>
+  </div>
+</section>
+</div>
+
+<style>
+  /* o espaço extra tem de estar DENTRO da caixa de conteúdo (um ::after, não padding): o sticky só anda dentro dela */
+  .cover::after { content: ''; display: block; height: var(--foot-h, 0px); }
+  .contact { position: sticky; top: min(0px, calc(100svh - var(--ch, 100svh))); overflow: clip; --cover: 0; }
+  /* enquanto o rodapé cobre: escurece e recua (scrub, reversível); --cover vai de 0 a 1 (sections.ts) */
+  .contact::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: #000; opacity: calc(var(--cover) * .35); }
+  .contact .inner { transform-origin: 50% 70%; transform: translate3d(0, calc(var(--cover) * -2svh), 0) scale(calc(1 - var(--cover) * .04)); }
+  /* DESEMPENHO: camada própria para o recuo (transform) e o escurecer (opacity) do scrub: sem ela o Contato inteiro era repintado a cada quadro
+     (medido, GPU real + CPU 4x: Contato ~43 -> ~51 fps, rodapé ~51 -> ~56). Só com movimento (reduced-motion: fluxo normal, sem scrub). */
+  :global(html:not(.reduced)) .contact .inner { will-change: transform; }
+  :global(html:not(.reduced)) .contact::after { will-change: opacity; }
+  .inner { padding: var(--sec-y) calc(var(--pad) + 1.6rem) clamp(3.5rem, 8vw, 6rem) var(--pad); }
+  .big { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: clamp(2.7rem, 11.5vw, 12rem); line-height: .9; position: relative; }
+  .ln { display: block; padding-bottom: .04em; } /* sem overflow:hidden: a revelação agora é por blocos (reveal-text.ts) e o sublinhado não pode ser cortado */
+  .in { display: inline-block; will-change: transform; }
+  .ln:nth-child(2) .in { color: var(--hl, var(--fg)); } /* ênfase em azul (nunca limão em título) */
+  .sample { display: none; /* UX: microtexto de rascunho escondido (reativar tirando esta linha) */ position: absolute; right: 0; bottom: .6rem; font-family: var(--font-mono); font-size: .68rem; text-transform: none; letter-spacing: .02em; color: var(--mute); line-height: 1.2; }
+  .tbc { font-weight: 500; font-style: italic; color: var(--fg); border-bottom: 1px dashed var(--fg); }
+
+  .ch { list-style: none; padding: 0; margin-top: clamp(2.5rem, 6vw, 4.5rem); }
+  .c { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 4.2rem; padding: .6rem 0; }
+  .lbl { color: var(--mute); }
+  .val { font-size: clamp(1.1rem, 2.2vw, 1.8rem); letter-spacing: -.02em; font-weight: 500; overflow-wrap: anywhere; }
+  a.val { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; justify-self: start; transition: transform .35s cubic-bezier(.2,.9,.2,1); }
+  a.val:hover { transform: translateX(.4rem); }
+  .val.off { font-style: italic; font-weight: 400; color: var(--mute); }
+  .cp { all: unset; box-sizing: border-box; position: relative; cursor: pointer; min-height: 48px; padding: 0 1.25rem; border-radius: 99px; display: inline-flex; align-items: center; }
+  .acts { display: inline-flex; flex-wrap: wrap; gap: .5rem; }
+  .status { display: inline-flex; align-items: center; gap: .6rem; margin-top: 2rem; text-transform: none; letter-spacing: .02em; font-size: .8rem; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--fg); }
+  .mock { display: none; /* UX: idem */ margin-top: 1.4rem; text-transform: none; letter-spacing: .02em; font-size: .68rem; color: var(--mute); }
+
+  @media (max-width: 760px) {
+    .inner { padding-right: var(--pad); }
+    /* celular: uma coluna; o e-mail fica inteiro numa linha e os botões (copiar/enviar) vão para a linha de baixo */
+    .c { grid-template-columns: minmax(0, 1fr); row-gap: .35rem; }
+    .lbl { padding-top: .4rem; }
+    .val { font-size: clamp(1rem, 4.6vw, 1.25rem); overflow-wrap: break-word; }
+    .acts { margin-top: .2rem; }
+    .c > span[aria-hidden='true']:empty { display: none; }
+  }
+</style>
